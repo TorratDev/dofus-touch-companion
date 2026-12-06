@@ -1,35 +1,63 @@
 # Dofus Touch Companion
 
-Play Dofus Touch on a Windows PC through the Android SDK emulator, with a small
-control panel beside it. See [docs/PLAN.md](docs/PLAN.md) for the full plan.
+Play Dofus Touch on a Windows PC through the stock Android SDK emulator, paired with a native Wails HUD (`cmd/companion`) and a headless CLI (`cmd/dofus`). Both share the pure-Go `internal/` core and SQLite persistence (`data/companion.db`).
+
+See [docs/PLAN.md](docs/PLAN.md) for the full design and advisory-only rules (no macros, no bots, no packet/memory reading).
 
 ## Requirements
 
-- Windows 10/11 with Windows Hypervisor Platform enabled
-- Go 1.25+
-- Android SDK (install via Android Studio) with:
+- Windows 10/11 with **Windows Hypervisor Platform (WHPX)** enabled
+- Go 1.26+ (`CGO_ENABLED=0` supported end-to-end)
+- Node.js 20+ (for building the Svelte + TypeScript HUD frontend)
+- Android SDK (via Android Studio) with:
   - Android Emulator
-  - Android SDK Platform-Tools
-  - A **Google Play Intel x86_64** system image (SDK Manager > SDK Platforms > show package details)
+  - Android SDK Platform-Tools (`adb`)
+  - A **Google Play Intel x86_64** system image (SDK Manager > SDK Platforms > Show Package Details)
 
-The SDK is found via `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or `%LOCALAPPDATA%\Android\Sdk`.
+The SDK is auto-detected via `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or `%LOCALAPPDATA%\Android\Sdk`.
 
-## Run
+## Wails Native HUD (`cmd/companion`)
+
+Build the Svelte + TypeScript frontend first:
 
 ```powershell
-go run ./launcher
+cd cmd/companion/frontend
+npm install
+npm run build
+cd ../../..
 ```
 
-This opens the control panel (an Edge app window at http://127.0.0.1:8765).
+Run or build the native Windows HUD (no CGO required):
 
-1. **Start**: creates the `DofusTouch` device on first run (landscape 1920×1080, 4 GB RAM)
-   and boots it. The first boot takes a few minutes.
-2. **Install from Play Store**: opens the game's store page. Sign in with your own Google
-   account and install it in the emulator.
-3. **Play Dofus Touch**: launches the game.
-4. **Take screenshot**: saves the screen to `screenshots/` for fight prep.
+```powershell
+go run ./cmd/companion
+# or build a standalone binary:
+go build -o companion.exe ./cmd/companion
+```
 
-Flags: `-addr` (panel address), `-shots` (screenshot folder), `-no-open` (don't open the window).
+Features:
+- **Startup preflight checklist** (`ANDROID_HOME`, `adb`, `emulator`, `x86_64` Play Store image, `WHPX`) with copyable setup steps if anything is missing.
+- **Play tab**: Start/Stop emulator, open Play Store, launch Dofus Touch (`am start -n`), take screenshots, and auto-snap side-by-side. On first start, creates the `DofusTouch` AVD (landscape 1920x1080, adaptive up to **6 GB RAM / 6 cores**).
+- **Prices, Economy, Fight, Plan, Build tabs** + **Profile / Settings drawer** (multi-character switcher sharing one server price book, HDV crop box, Ollama config, Always-on-Top pin, system tray, and focus-safe hotkeys defaulting to `Ctrl+Shift+F` / `Ctrl+Shift+M`).
+
+## Headless CLI (`cmd/dofus`)
+
+`cmd/dofus` has zero Wails or emulator dependencies and works standalone:
+
+```powershell
+go build -o dofus.exe ./cmd/dofus
+
+./dofus.exe data
+./dofus.exe profile create -name MyCra -class Cra -level 25 -server Talok
+./dofus.exe profile use MyCra
+./dofus.exe price set "Gobball Wool" 120
+./dofus.exe price list
+./dofus.exe craft
+./dofus.exe farm
+./dofus.exe plan
+```
+
+Global flags: `-db` (default `data/companion.db`), `-data` (default `data/touch.json`).
 
 ## Test
 

@@ -1,0 +1,230 @@
+{
+  "game": "dofus-touch",
+  "game_version": "3.14.3",
+  "source": "starter-placeholder",
+  "imported_at": "2026-12-06T00:00:00Z",
+  "locale": "en",
+  "schema_version": 1,
+  "items": [
+    { "id": 384, "name": "Gobball Wool", "type": "resource", "level": 10 },
+    { "id": 385, "name": "Gobball Horn", "type": "resource", "level": 10 },
+    { "id": 887, "name": "Gobball Leather", "type": "resource", "level": 12 },
+    { "id": 2411, "name": "Royal Gobball Wool", "type": "resource", "level": 35 },
+    { "id": 301, "name": "Tofu Feather", "type": "resource", "level": 8 },
+    { "id": 302, "name": "Tofu Beak", "type": "resource", "level": 8 },
+    { "id": 442, "name": "Ash Wood", "type": "resource", "level": 1 },
+    { "id": 312, "name": "Iron", "type": "resource", "level": 1 },
+    { "id": 2414, "name": "Gobball Amulet", "type": "equipment", "level": 20, "slot": "amulet", "set_name": "Gobball Set", "stats": { "strength": 15, "intelligence": 15, "vitality": 20 } },
+    { "id": 2416, "name": "Gobball Cape", "type": "equipment", "level": 20, "slot": "cape", "set_name": "Gobball Set", "stats": { "strength": 20, "intelligence": 20, "vitality": 25 } },
+    { "id": 2419, "name": "Gobball Headgear", "type": "equipment", "level": 20, "slot": "hat", "set_name": "Gobball Set", "stats": { "strength": 25, "intelligence": 25, "vitality": 30 } },
+    { "id": 2422, "name": "Gobball Ring", "type": "equipment", "level": 20, "slot": "ring", "set_name": "Gobball Set", "stats": { "vitality": 20, "wisdom": 5 } },
+    { "id": 2540, "name": "Tofu Cape", "type": "equipment", "level": 30, "slot": "cape", "set_name": "Tofu Set", "stats": { "agility": 35, "mp": 1 } },
+    { "id": 2610, "name": "Recall Potion", "type": "consumable", "level": 10 }
+  ],
+  "recipes": [
+    {
+      "result_id": 2414,
+      "result_name": "Gobball Amulet",
+      "profession": "Jeweller",
+      "level": 20,
+      "ingredients": [
+        { "item_id": 384, "item_name": "Gobball Wool", "qty": 6 },
+        { "item_id": 385, "item_name": "Gobball Horn", "qty": 4 },
+        { "item_id": 312, "item_name": "Iron", "qty": 2 }
+      ]
+    },
+    {
+      "result_id": 2416,
+      "result_name": "Gobball Cape",
+      "profession": "Tailor",
+      "level": 20,
+      "ingredients": [
+        { "item_id": 384, "item_name": "Gobball Wool", "qty": 10 },
+        { "item_id": 887, "item_name": "Gobball Leather", "qty": 4 }
+      ]
+    },
+    {
+      "result_id": 2419,
+      "result_name": "Gobball Headgear",
+      "profession": "Tailor",
+      "level": 20,
+      "ingredients": [
+        { "item_id": 384, "item_name": "Gobball Wool", "qty": 8 },
+        { "item_id": 385, "item_name": "Gobball Horn", "qty": 6 },
+        { "item_id": 2411, "item_name": "Royal Gobball Wool", "qty": 1 }
+      ]
+    },
+    {
+      "result_id": 2540,
+      "result_name": "Tofu Cape",
+      "profession": "Tailor",
+      "level": 30,
+      "ingredients": [
+        { "item_id": 301, "item_name": "Tofu Feather", "qty": 20 },
+        { "item_id": 302, "item_name": "Tofu Beak", "qty": 8 }
+      ]
+    },
+    {
+      "result_id": 2610,
+      "result_name": "Recall Potion",
+      "profession": "Alchemist",
+      "level": 10,
+      "ingredients": [
+        { "item_id": 442, "item_name": "Ash Wood", "qty": 2 },
+        { "item_id": 301, "item_name": "Tofu Feather", "qty": 1 }
+      ]
+    }
+  ],
+  "monsters": [
+    {
+      "id": 101,
+      "name": "Royal Gobball",
+      "level": 40,
+      "is_boss": true,
+      "zone": "Gobball Dungeon",
+      "hp": 950,
+      "ap": 8,
+      "mp": 4,
+      "resistances": { "neutral": 10, "earth": 25, "fire": -10, "water": 0, "air": 0 },
+      "notes": "Hits hard in melee; keep MP reduction or pushback ready. Weak to Fire."
+    },
+    {
+      "id": 102,
+      "name": "Royal Tofu",
+      "level": 50,
+      "is_boss": true,
+      "zone": "Tofu House",
+      "hp": 1200,
+      "ap": 8,
+      "mp": 6,
+      "resistances": { "neutral": 0, "earth": -15, "fire": 0, "water": 10, "air": 30 },
+      "notes": "Summons Tofus and kites with high MP. Pin it in a corner early."
+    },
+    {
+      "id": 103,
+      "name": "Wa Wabbit",
+      "level": 80,
+      "is_boss": true,
+      "zone": "Wa Wabbit's Castle",
+      "hp": 2200,
+      "ap": 9,
+      "mp": 4,
+      "resistances": { "neutral": 15, "earth": 10, "fire": 10, "water": 10, "air": 10 },
+      "notes": "Watch glyph placement and summon rotation; clear Cawottes when blocking LoS."
+    }
+  ],
+  "zones": [
+    {
+      "id": "incarnam-fields",
+      "name": "Incarnam Fields",
+      "min_level": 1,
+      "max_level": 20,
+      "base_kamas_hr": 12000,
+      "base_xp_hr": 45000,
+      "key_drops": ["Gobball Wool", "Tofu Feather"],
+      "recommended": "Solo / starter quests"
+    },
+    {
+      "id": "gobball-corner",
+      "name": "Tainela / Gobball Corner",
+      "min_level": 20,
+      "max_level": 50,
+      "base_kamas_hr": 32000,
+      "base_xp_hr": 120000,
+      "key_drops": ["Gobball Wool", "Gobball Horn", "Gobball Leather"],
+      "recommended": "Fast resource farming & Gobball Set"
+    },
+    {
+      "id": "wabbit-island",
+      "name": "Wabbit Island",
+      "min_level": 50,
+      "max_level": 100,
+      "base_kamas_hr": 65000,
+      "base_xp_hr": 340000,
+      "key_drops": ["Cawwot Dofus quest mats"],
+      "recommended": "XP + Cawwot Dofus progression"
+    },
+    {
+      "id": "moon-island",
+      "name": "Moon Island",
+      "min_level": 100,
+      "max_level": 150,
+      "base_kamas_hr": 115000,
+      "base_xp_hr": 720000,
+      "key_drops": ["Kanniball resources", "Moon drops"],
+      "recommended": "Group or strong solo element build"
+    },
+    {
+      "id": "otomai-jungle",
+      "name": "Otomai Island (Jungle & Zoth)",
+      "min_level": 150,
+      "max_level": 200,
+      "base_kamas_hr": 190000,
+      "base_xp_hr": 1450000,
+      "key_drops": ["Zoth resources", "Otomai quest drops"],
+      "recommended": "High-level XP & kamas grind"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1-20",
+      "title": "Incarnam to Astrub (1-20)",
+      "min_level": 1,
+      "max_level": 20,
+      "gear_hints": ["Boon Set", "Adventurer Set"],
+      "tasks": [
+        { "id": "incarnam-quests", "title": "Complete Incarnam main questline & dungeon", "kind": "quest" },
+        { "id": "silver-dofus-start", "title": "Descend to Astrub and start Silver Dofus", "kind": "quest" },
+        { "id": "gather-prof", "title": "Pick up Alchemist / Miner / Lumberjack basics", "kind": "profession" }
+      ]
+    },
+    {
+      "id": "m20-50",
+      "title": "Early Sets & Silver Dofus (20-50)",
+      "min_level": 20,
+      "max_level": 50,
+      "gear_hints": ["Gobball Set", "Tofu Set", "Prespic Set (Wisdom)"],
+      "tasks": [
+        { "id": "gobball-dungeon", "title": "Clear Gobball Dungeon (Royal Gobball)", "kind": "dungeon" },
+        { "id": "silver-dofus", "title": "Finish Silver Dofus questline in Astrub", "kind": "quest" },
+        { "id": "build-20-40", "title": "Equip Gobball or Tofu set for 7+ AP / 4+ MP", "kind": "gear" }
+      ]
+    },
+    {
+      "id": "m50-100",
+      "title": "Cawwot Dofus & Midgame (50-100)",
+      "min_level": 50,
+      "max_level": 100,
+      "gear_hints": ["Blop Set + Gelano", "Royal Gobball / Tofu"],
+      "tasks": [
+        { "id": "cawwot-dofus", "title": "Complete Wa Wabbit's Castle for Cawwot Dofus", "kind": "quest" },
+        { "id": "gelano-goal", "title": "Save kamas or craft Gelano (+1 AP ring)", "kind": "gear" },
+        { "id": "dungeons-50-80", "title": "Run Kwakwa / Bwork / Koolich dungeons", "kind": "dungeon" }
+      ]
+    },
+    {
+      "id": "m100-150",
+      "title": "Crimson / Emerald Prep (100-150)",
+      "min_level": 100,
+      "max_level": 150,
+      "gear_hints": ["Black Rat / White Rat", "Royal Mastogob", "8-10 AP / 5 MP"],
+      "tasks": [
+        { "id": "otomai-access", "title": "Unlock Otomai Island and complete early reset quests", "kind": "quest" },
+        { "id": "trophy-slots", "title": "Fill trophy / Dofus slots for main element", "kind": "gear" },
+        { "id": "frigost-1", "title": "Enter Frigost I and clear Royal Pingwin / Mastogob", "kind": "dungeon" }
+      ]
+    },
+    {
+      "id": "m150-200",
+      "title": "Endgame Push to 200 (150-200)",
+      "min_level": 150,
+      "max_level": 200,
+      "gear_hints": ["11/6 AP/MP endgame set", "Exo AP/MP & Ochre/Turquoise"],
+      "tasks": [
+        { "id": "frigost-2", "title": "Progress Frigost II dungeons (Korriander / Kolosso)", "kind": "dungeon" },
+        { "id": "endgame-build", "title": "Lock in level 190-200 goal build in Build tab", "kind": "gear" },
+        { "id": "kamas-loop", "title": "Run daily HDV craft + high-ROI farming loop", "kind": "farm" }
+      ]
+    }
+  ]
+}

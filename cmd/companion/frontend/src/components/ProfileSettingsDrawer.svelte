@@ -1,0 +1,163 @@
+<script lang="ts">
+  import { api, type AppSettings, type Profile } from '../lib/wails';
+
+  let {
+    open,
+    profiles,
+    active,
+    settings,
+    onClose,
+    onChanged,
+  }: {
+    open: boolean;
+    profiles: Profile[];
+    active: Profile | null;
+    settings: AppSettings | null;
+    onClose: () => void;
+    onChanged: () => Promise<void>;
+  } = $props();
+
+  let newName = $state('');
+  let newClass = $state('Cra');
+  let newLevel = $state(1);
+  let newServer = $state('Talok');
+  let profText = $state('');
+  let msg = $state('');
+
+  $effect(() => {
+    if (active) {
+      profText = active.professions?.join(', ') || '';
+    }
+  });
+
+  async function switchTo(id: number) {
+    await api.switchProfile(id);
+    await onChanged();
+    msg = 'Switched active character';
+  }
+
+  async function createCharacter(e: Event) {
+    e.preventDefault();
+    await api.saveProfile({
+      id: 0,
+      name: newName,
+      class: newClass,
+      elements: [],
+      level: Number(newLevel),
+      server: newServer,
+      budget: 0,
+      playtime: 60,
+      professions: [],
+      wisdom: 0,
+      prospection: 100,
+      bonus_pack: false,
+      locale: 'en',
+      watchlist: [],
+    });
+    newName = '';
+    await onChanged();
+    msg = 'Character created';
+  }
+
+  async function saveActive() {
+    if (!active) return;
+    active.professions = profText.split(',').map(s => s.trim()).filter(Boolean);
+    await api.saveProfile(active);
+    await onChanged();
+    msg = 'Profile updated';
+  }
+
+  async function saveSettings() {
+    if (!settings) return;
+    await api.saveSettings(settings);
+    await onChanged();
+    msg = 'Settings saved';
+  }
+</script>
+
+{#if open}
+  <div class="backdrop" role="presentation" onclick={onClose}>
+    <aside class="drawer" onclick={(e) => e.stopPropagation()}>
+      <div class="row-between">
+        <strong>Profile &amp; Settings</strong>
+        <button onclick={onClose}>Close</button>
+      </div>
+
+      <section class="card">
+        <h2>Characters</h2>
+        <div class="char-list">
+          {#each profiles as p}
+            <button class={active?.id === p.id ? 'primary' : ''} onclick={() => switchTo(p.id)}>
+              {p.name} (Lv.{p.level} {p.class} · {p.server})
+            </button>
+          {/each}
+        </div>
+        <form class="form-grid" onsubmit={createCharacter}>
+          <input placeholder="New character name" bind:value={newName} required />
+          <div class="row-3">
+            <input placeholder="Class" bind:value={newClass} />
+            <input type="number" min="1" max="200" bind:value={newLevel} />
+            <input placeholder="Server" bind:value={newServer} />
+          </div>
+          <button type="submit">Add Character</button>
+        </form>
+      </section>
+
+      {#if active}
+        <section class="card">
+          <h2>Active Character ({active.name})</h2>
+          <div class="form-grid">
+            <div class="row-3">
+              <label>Level <input type="number" min="1" max="200" bind:value={active.level} /></label>
+              <label>Server <input bind:value={active.server} /></label>
+              <label>Budget <input type="number" min="0" bind:value={active.budget} /></label>
+            </div>
+            <label>Professions <input bind:value={profText} placeholder="Tailor, Alchemist" /></label>
+            <label class="inline"><input type="checkbox" bind:checked={active.bonus_pack} /> Bonus Pack active</label>
+            <button class="primary" onclick={saveActive}>Save Character</button>
+          </div>
+        </section>
+      {/if}
+
+      {#if settings}
+        <section class="card">
+          <h2>Hotkeys, Ollama &amp; HDV Crop</h2>
+          <div class="form-grid">
+            <div class="row-2">
+              <label>Fight Hotkey <input bind:value={settings.hotkeys.fight_screenshot} /></label>
+              <label>Market Hotkey <input bind:value={settings.hotkeys.market_screenshot} /></label>
+            </div>
+            <label>Ollama Endpoint <input bind:value={settings.ollama.endpoint} /></label>
+            <div class="row-2">
+              <label>Chat Model <input bind:value={settings.ollama.model} /></label>
+              <label>Vision Model <input bind:value={settings.ollama.vision_model} /></label>
+            </div>
+            <div class="row-4">
+              <label>X <input type="number" bind:value={settings.hdv_crop_box.x} /></label>
+              <label>Y <input type="number" bind:value={settings.hdv_crop_box.y} /></label>
+              <label>W <input type="number" bind:value={settings.hdv_crop_box.width} /></label>
+              <label>H <input type="number" bind:value={settings.hdv_crop_box.height} /></label>
+            </div>
+            <button class="primary" onclick={saveSettings}>Save Settings</button>
+          </div>
+        </section>
+      {/if}
+
+      {#if msg}<p class="ok">{msg}</p>{/if}
+    </aside>
+  </div>
+{/if}
+
+<style>
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; justify-content: flex-end; z-index: 50; }
+  .drawer { width: min(390px, 95vw); height: 100%; overflow-y: auto; background: var(--bg); padding: 14px; display: grid; gap: 10px; align-content: start; border-left: 1px solid var(--line); }
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .char-list { display: grid; gap: 6px; margin-bottom: 10px; }
+  .form-grid { display: grid; gap: 8px; }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
+  label.inline { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 12px; }
+  .ok { color: var(--accent); font-size: 12px; margin: 0; }
+</style>

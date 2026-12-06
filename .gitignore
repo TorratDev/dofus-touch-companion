@@ -1,2 +1,7 @@
 *.exe
 screenshots/
+data/companion.db*
+cmd/companion/frontend/node_modules/
+cmd/companion/frontend/dist/*
+!cmd/companion/frontend/dist/.gitkeep
+cmd/companion/build/bin/
