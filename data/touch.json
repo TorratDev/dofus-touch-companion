@@ -1,25 +1,360 @@
 {
   "game": "dofus-touch",
   "game_version": "3.14.3",
-  "source": "starter-placeholder",
-  "imported_at": "2026-12-06T00:00:00Z",
+  "source": "touch-seed-offline",
+  "imported_at": "2026-12-06T15:59:18Z",
   "locale": "en",
   "schema_version": 1,
   "items": [
-    { "id": 384, "name": "Gobball Wool", "type": "resource", "level": 10 },
-    { "id": 385, "name": "Gobball Horn", "type": "resource", "level": 10 },
-    { "id": 887, "name": "Gobball Leather", "type": "resource", "level": 12 },
-    { "id": 2411, "name": "Royal Gobball Wool", "type": "resource", "level": 35 },
-    { "id": 301, "name": "Tofu Feather", "type": "resource", "level": 8 },
-    { "id": 302, "name": "Tofu Beak", "type": "resource", "level": 8 },
-    { "id": 442, "name": "Ash Wood", "type": "resource", "level": 1 },
-    { "id": 312, "name": "Iron", "type": "resource", "level": 1 },
-    { "id": 2414, "name": "Gobball Amulet", "type": "equipment", "level": 20, "slot": "amulet", "set_name": "Gobball Set", "stats": { "strength": 15, "intelligence": 15, "vitality": 20 } },
-    { "id": 2416, "name": "Gobball Cape", "type": "equipment", "level": 20, "slot": "cape", "set_name": "Gobball Set", "stats": { "strength": 20, "intelligence": 20, "vitality": 25 } },
-    { "id": 2419, "name": "Gobball Headgear", "type": "equipment", "level": 20, "slot": "hat", "set_name": "Gobball Set", "stats": { "strength": 25, "intelligence": 25, "vitality": 30 } },
-    { "id": 2422, "name": "Gobball Ring", "type": "equipment", "level": 20, "slot": "ring", "set_name": "Gobball Set", "stats": { "vitality": 20, "wisdom": 5 } },
-    { "id": 2540, "name": "Tofu Cape", "type": "equipment", "level": 30, "slot": "cape", "set_name": "Tofu Set", "stats": { "agility": 35, "mp": 1 } },
-    { "id": 2610, "name": "Recall Potion", "type": "consumable", "level": 10 }
+    {
+      "id": 384,
+      "name": "Gobball Wool",
+      "type": "resource",
+      "level": 10
+    },
+    {
+      "id": 385,
+      "name": "Gobball Horn",
+      "type": "resource",
+      "level": 10
+    },
+    {
+      "id": 887,
+      "name": "Gobball Leather",
+      "type": "resource",
+      "level": 12
+    },
+    {
+      "id": 2411,
+      "name": "Royal Gobball Wool",
+      "type": "resource",
+      "level": 35
+    },
+    {
+      "id": 2412,
+      "name": "Royal Gobball Leather",
+      "type": "resource",
+      "level": 35
+    },
+    {
+      "id": 301,
+      "name": "Tofu Feather",
+      "type": "resource",
+      "level": 8
+    },
+    {
+      "id": 302,
+      "name": "Tofu Beak",
+      "type": "resource",
+      "level": 8
+    },
+    {
+      "id": 442,
+      "name": "Ash Wood",
+      "type": "resource",
+      "level": 1
+    },
+    {
+      "id": 473,
+      "name": "Chestnut Wood",
+      "type": "resource",
+      "level": 10
+    },
+    {
+      "id": 312,
+      "name": "Iron",
+      "type": "resource",
+      "level": 1
+    },
+    {
+      "id": 441,
+      "name": "Copper",
+      "type": "resource",
+      "level": 10
+    },
+    {
+      "id": 289,
+      "name": "Wheat",
+      "type": "resource",
+      "level": 1
+    },
+    {
+      "id": 421,
+      "name": "Flax",
+      "type": "resource",
+      "level": 1
+    },
+    {
+      "id": 395,
+      "name": "Five-Leaf Clover",
+      "type": "resource",
+      "level": 20
+    },
+    {
+      "id": 380,
+      "name": "Prespic Tail",
+      "type": "resource",
+      "level": 25
+    },
+    {
+      "id": 381,
+      "name": "Prespic Hair",
+      "type": "resource",
+      "level": 25
+    },
+    {
+      "id": 1770,
+      "name": "Coco Blop Flower",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 1771,
+      "name": "Morello Cherry Blop Flower",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 1772,
+      "name": "Indigo Blop Flower",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 1773,
+      "name": "Pippin Blop Flower",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 1778,
+      "name": "Blop Pollen",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 2247,
+      "name": "Gelatinous Blue",
+      "type": "resource",
+      "level": 55
+    },
+    {
+      "id": 2248,
+      "name": "Gelatinous Strawberry",
+      "type": "resource",
+      "level": 55
+    },
+    {
+      "id": 7020,
+      "name": "Ancestral Treechnid Bark",
+      "type": "resource",
+      "level": 110
+    },
+    {
+      "id": 7021,
+      "name": "Ancestral Treechnid Amber",
+      "type": "resource",
+      "level": 110
+    },
+    {
+      "id": 8250,
+      "name": "Moowolf Wool",
+      "type": "resource",
+      "level": 140
+    },
+    {
+      "id": 8251,
+      "name": "Moowolf Leather",
+      "type": "resource",
+      "level": 140
+    },
+    {
+      "id": 2414,
+      "name": "Gobball Amulet",
+      "type": "equipment",
+      "level": 20,
+      "slot": "amulet",
+      "set_name": "Gobball Set",
+      "stats": {
+        "intelligence": 15,
+        "strength": 15,
+        "vitality": 20
+      }
+    },
+    {
+      "id": 2416,
+      "name": "Gobball Cape",
+      "type": "equipment",
+      "level": 20,
+      "slot": "cape",
+      "set_name": "Gobball Set",
+      "stats": {
+        "intelligence": 20,
+        "strength": 20,
+        "vitality": 25
+      }
+    },
+    {
+      "id": 2419,
+      "name": "Gobball Headgear",
+      "type": "equipment",
+      "level": 20,
+      "slot": "hat",
+      "set_name": "Gobball Set",
+      "stats": {
+        "intelligence": 25,
+        "strength": 25,
+        "vitality": 30
+      }
+    },
+    {
+      "id": 2422,
+      "name": "Gobball Ring",
+      "type": "equipment",
+      "level": 20,
+      "slot": "ring",
+      "set_name": "Gobball Set",
+      "stats": {
+        "vitality": 20,
+        "wisdom": 5
+      }
+    },
+    {
+      "id": 2425,
+      "name": "Gobball Boots",
+      "type": "equipment",
+      "level": 20,
+      "slot": "boots",
+      "set_name": "Gobball Set",
+      "stats": {
+        "strength": 10,
+        "vitality": 25
+      }
+    },
+    {
+      "id": 2540,
+      "name": "Tofu Cape",
+      "type": "equipment",
+      "level": 30,
+      "slot": "cape",
+      "set_name": "Tofu Set",
+      "stats": {
+        "agility": 35,
+        "mp": 1
+      }
+    },
+    {
+      "id": 2543,
+      "name": "Prespic Cloak",
+      "type": "equipment",
+      "level": 38,
+      "slot": "cape",
+      "set_name": "Prespic Set",
+      "stats": {
+        "reflect": 4,
+        "wisdom": 25
+      }
+    },
+    {
+      "id": 2544,
+      "name": "Prespic Hat",
+      "type": "equipment",
+      "level": 38,
+      "slot": "hat",
+      "set_name": "Prespic Set",
+      "stats": {
+        "damage": 4,
+        "wisdom": 30
+      }
+    },
+    {
+      "id": 2469,
+      "name": "Gelano",
+      "type": "equipment",
+      "level": 60,
+      "slot": "ring",
+      "stats": {
+        "ap": 1
+      }
+    },
+    {
+      "id": 9120,
+      "name": "Coco Blop Ring",
+      "type": "equipment",
+      "level": 50,
+      "slot": "ring",
+      "set_name": "Coco Blop Set",
+      "stats": {
+        "agility": 25,
+        "vitality": 35,
+        "wisdom": 10
+      }
+    },
+    {
+      "id": 9121,
+      "name": "Coco Blop Amulet",
+      "type": "equipment",
+      "level": 50,
+      "slot": "amulet",
+      "set_name": "Coco Blop Set",
+      "stats": {
+        "agility": 20,
+        "ap": 1,
+        "vitality": 30
+      }
+    },
+    {
+      "id": 7030,
+      "name": "Ancestral Cape",
+      "type": "equipment",
+      "level": 114,
+      "slot": "cape",
+      "set_name": "Ancestral Set",
+      "stats": {
+        "chance": 40,
+        "strength": 40,
+        "vitality": 120,
+        "wisdom": 25
+      }
+    },
+    {
+      "id": 8260,
+      "name": "Moowolf Cape",
+      "type": "equipment",
+      "level": 143,
+      "slot": "cape",
+      "set_name": "Moowolf Set",
+      "stats": {
+        "critical": 4,
+        "strength": 50,
+        "vitality": 150,
+        "wisdom": 30
+      }
+    },
+    {
+      "id": 2610,
+      "name": "Recall Potion",
+      "type": "consumable",
+      "level": 10
+    },
+    {
+      "id": 2611,
+      "name": "Bonta Potion",
+      "type": "consumable",
+      "level": 20
+    },
+    {
+      "id": 2612,
+      "name": "Brakmar Potion",
+      "type": "consumable",
+      "level": 20
+    },
+    {
+      "id": 2620,
+      "name": "Wholemeal Bread",
+      "type": "consumable",
+      "level": 15
+    }
   ],
   "recipes": [
     {
@@ -28,9 +363,21 @@
       "profession": "Jeweller",
       "level": 20,
       "ingredients": [
-        { "item_id": 384, "item_name": "Gobball Wool", "qty": 6 },
-        { "item_id": 385, "item_name": "Gobball Horn", "qty": 4 },
-        { "item_id": 312, "item_name": "Iron", "qty": 2 }
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "qty": 6
+        },
+        {
+          "item_id": 385,
+          "item_name": "Gobball Horn",
+          "qty": 4
+        },
+        {
+          "item_id": 312,
+          "item_name": "Iron",
+          "qty": 2
+        }
       ]
     },
     {
@@ -39,8 +386,16 @@
       "profession": "Tailor",
       "level": 20,
       "ingredients": [
-        { "item_id": 384, "item_name": "Gobball Wool", "qty": 10 },
-        { "item_id": 887, "item_name": "Gobball Leather", "qty": 4 }
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "qty": 10
+        },
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "qty": 4
+        }
       ]
     },
     {
@@ -49,9 +404,39 @@
       "profession": "Tailor",
       "level": 20,
       "ingredients": [
-        { "item_id": 384, "item_name": "Gobball Wool", "qty": 8 },
-        { "item_id": 385, "item_name": "Gobball Horn", "qty": 6 },
-        { "item_id": 2411, "item_name": "Royal Gobball Wool", "qty": 1 }
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "qty": 8
+        },
+        {
+          "item_id": 385,
+          "item_name": "Gobball Horn",
+          "qty": 6
+        },
+        {
+          "item_id": 2411,
+          "item_name": "Royal Gobball Wool",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "result_id": 2425,
+      "result_name": "Gobball Boots",
+      "profession": "Shoemaker",
+      "level": 20,
+      "ingredients": [
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "qty": 6
+        },
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "qty": 4
+        }
       ]
     },
     {
@@ -60,8 +445,139 @@
       "profession": "Tailor",
       "level": 30,
       "ingredients": [
-        { "item_id": 301, "item_name": "Tofu Feather", "qty": 20 },
-        { "item_id": 302, "item_name": "Tofu Beak", "qty": 8 }
+        {
+          "item_id": 301,
+          "item_name": "Tofu Feather",
+          "qty": 20
+        },
+        {
+          "item_id": 302,
+          "item_name": "Tofu Beak",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "result_id": 2543,
+      "result_name": "Prespic Cloak",
+      "profession": "Tailor",
+      "level": 38,
+      "ingredients": [
+        {
+          "item_id": 380,
+          "item_name": "Prespic Tail",
+          "qty": 10
+        },
+        {
+          "item_id": 381,
+          "item_name": "Prespic Hair",
+          "qty": 12
+        }
+      ]
+    },
+    {
+      "result_id": 2544,
+      "result_name": "Prespic Hat",
+      "profession": "Tailor",
+      "level": 38,
+      "ingredients": [
+        {
+          "item_id": 381,
+          "item_name": "Prespic Hair",
+          "qty": 15
+        },
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "result_id": 9120,
+      "result_name": "Coco Blop Ring",
+      "profession": "Jeweller",
+      "level": 50,
+      "ingredients": [
+        {
+          "item_id": 1770,
+          "item_name": "Coco Blop Flower",
+          "qty": 10
+        },
+        {
+          "item_id": 1778,
+          "item_name": "Blop Pollen",
+          "qty": 6
+        },
+        {
+          "item_id": 441,
+          "item_name": "Copper",
+          "qty": 4
+        }
+      ]
+    },
+    {
+      "result_id": 2469,
+      "result_name": "Gelano",
+      "profession": "Jeweller",
+      "level": 60,
+      "ingredients": [
+        {
+          "item_id": 2247,
+          "item_name": "Gelatinous Blue",
+          "qty": 12
+        },
+        {
+          "item_id": 2248,
+          "item_name": "Gelatinous Strawberry",
+          "qty": 12
+        },
+        {
+          "item_id": 441,
+          "item_name": "Copper",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "result_id": 7030,
+      "result_name": "Ancestral Cape",
+      "profession": "Tailor",
+      "level": 114,
+      "ingredients": [
+        {
+          "item_id": 7020,
+          "item_name": "Ancestral Treechnid Bark",
+          "qty": 8
+        },
+        {
+          "item_id": 7021,
+          "item_name": "Ancestral Treechnid Amber",
+          "qty": 4
+        },
+        {
+          "item_id": 473,
+          "item_name": "Chestnut Wood",
+          "qty": 10
+        }
+      ]
+    },
+    {
+      "result_id": 8260,
+      "result_name": "Moowolf Cape",
+      "profession": "Tailor",
+      "level": 143,
+      "ingredients": [
+        {
+          "item_id": 8250,
+          "item_name": "Moowolf Wool",
+          "qty": 12
+        },
+        {
+          "item_id": 8251,
+          "item_name": "Moowolf Leather",
+          "qty": 8
+        }
       ]
     },
     {
@@ -70,9 +586,175 @@
       "profession": "Alchemist",
       "level": 10,
       "ingredients": [
-        { "item_id": 442, "item_name": "Ash Wood", "qty": 2 },
-        { "item_id": 301, "item_name": "Tofu Feather", "qty": 1 }
+        {
+          "item_id": 442,
+          "item_name": "Ash Wood",
+          "qty": 2
+        },
+        {
+          "item_id": 301,
+          "item_name": "Tofu Feather",
+          "qty": 1
+        }
       ]
+    },
+    {
+      "result_id": 2611,
+      "result_name": "Bonta Potion",
+      "profession": "Alchemist",
+      "level": 20,
+      "ingredients": [
+        {
+          "item_id": 395,
+          "item_name": "Five-Leaf Clover",
+          "qty": 2
+        },
+        {
+          "item_id": 421,
+          "item_name": "Flax",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "result_id": 2620,
+      "result_name": "Wholemeal Bread",
+      "profession": "Baker",
+      "level": 15,
+      "ingredients": [
+        {
+          "item_id": 289,
+          "item_name": "Wheat",
+          "qty": 4
+        },
+        {
+          "item_id": 421,
+          "item_name": "Flax",
+          "qty": 2
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": 1,
+      "name": "Gobball Set",
+      "level": 20,
+      "item_ids": [
+        2414,
+        2416,
+        2419,
+        2422,
+        2425
+      ],
+      "bonuses": {
+        "2": {
+          "intelligence": 10,
+          "strength": 10
+        },
+        "4": {
+          "intelligence": 30,
+          "strength": 30,
+          "vitality": 40
+        },
+        "5": {
+          "ap": 1,
+          "intelligence": 50,
+          "strength": 50
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Prespic Set",
+      "level": 38,
+      "item_ids": [
+        2543,
+        2544
+      ],
+      "bonuses": {
+        "2": {
+          "damage": 5,
+          "wisdom": 20
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Coco Blop Set",
+      "level": 50,
+      "item_ids": [
+        9120,
+        9121
+      ],
+      "bonuses": {
+        "2": {
+          "agility": 20,
+          "vitality": 40
+        }
+      }
+    }
+  ],
+  "professions": [
+    {
+      "id": 1,
+      "name": "Alchemist",
+      "category": "crafting"
+    },
+    {
+      "id": 2,
+      "name": "Baker",
+      "category": "crafting"
+    },
+    {
+      "id": 3,
+      "name": "Jeweller",
+      "category": "crafting"
+    },
+    {
+      "id": 4,
+      "name": "Shoemaker",
+      "category": "crafting"
+    },
+    {
+      "id": 5,
+      "name": "Tailor",
+      "category": "crafting"
+    },
+    {
+      "id": 6,
+      "name": "Blacksmith",
+      "category": "crafting"
+    },
+    {
+      "id": 7,
+      "name": "Carver",
+      "category": "crafting"
+    },
+    {
+      "id": 8,
+      "name": "Handyman",
+      "category": "crafting"
+    },
+    {
+      "id": 9,
+      "name": "Miner",
+      "category": "gathering"
+    },
+    {
+      "id": 10,
+      "name": "Lumberjack",
+      "category": "gathering"
+    },
+    {
+      "id": 11,
+      "name": "Farmer",
+      "category": "gathering"
+    },
+    {
+      "id": 12,
+      "name": "Fisherman",
+      "category": "gathering"
     }
   ],
   "monsters": [
@@ -85,7 +767,13 @@
       "hp": 950,
       "ap": 8,
       "mp": 4,
-      "resistances": { "neutral": 10, "earth": 25, "fire": -10, "water": 0, "air": 0 },
+      "resistances": {
+        "air": 0,
+        "earth": 25,
+        "fire": -10,
+        "neutral": 10,
+        "water": 0
+      },
       "notes": "Hits hard in melee; keep MP reduction or pushback ready. Weak to Fire."
     },
     {
@@ -97,7 +785,13 @@
       "hp": 1200,
       "ap": 8,
       "mp": 6,
-      "resistances": { "neutral": 0, "earth": -15, "fire": 0, "water": 10, "air": 30 },
+      "resistances": {
+        "air": 30,
+        "earth": -15,
+        "fire": 0,
+        "neutral": 0,
+        "water": 10
+      },
       "notes": "Summons Tofus and kites with high MP. Pin it in a corner early."
     },
     {
@@ -109,8 +803,50 @@
       "hp": 2200,
       "ap": 9,
       "mp": 4,
-      "resistances": { "neutral": 15, "earth": 10, "fire": 10, "water": 10, "air": 10 },
+      "resistances": {
+        "air": 10,
+        "earth": 10,
+        "fire": 10,
+        "neutral": 15,
+        "water": 10
+      },
       "notes": "Watch glyph placement and summon rotation; clear Cawottes when blocking LoS."
+    },
+    {
+      "id": 104,
+      "name": "Ancestral Treechnid",
+      "level": 110,
+      "is_boss": true,
+      "zone": "Treechnid Dungeon",
+      "hp": 3400,
+      "ap": 10,
+      "mp": 4,
+      "resistances": {
+        "air": 10,
+        "earth": 30,
+        "fire": -15,
+        "neutral": 15,
+        "water": 10
+      },
+      "notes": "Summons Abraknyds and heals; focus fire damage and control summons."
+    },
+    {
+      "id": 105,
+      "name": "Moowolf",
+      "level": 140,
+      "is_boss": true,
+      "zone": "Canidae Dungeon",
+      "hp": 4800,
+      "ap": 11,
+      "mp": 5,
+      "resistances": {
+        "air": 15,
+        "earth": 25,
+        "fire": 5,
+        "neutral": 20,
+        "water": -10
+      },
+      "notes": "High melee burst and AP drain; stay out of linear charge range."
     }
   ],
   "zones": [
@@ -121,7 +857,10 @@
       "max_level": 20,
       "base_kamas_hr": 12000,
       "base_xp_hr": 45000,
-      "key_drops": ["Gobball Wool", "Tofu Feather"],
+      "key_drops": [
+        "Gobball Wool",
+        "Tofu Feather"
+      ],
       "recommended": "Solo / starter quests"
     },
     {
@@ -131,8 +870,12 @@
       "max_level": 50,
       "base_kamas_hr": 32000,
       "base_xp_hr": 120000,
-      "key_drops": ["Gobball Wool", "Gobball Horn", "Gobball Leather"],
-      "recommended": "Fast resource farming & Gobball Set"
+      "key_drops": [
+        "Gobball Wool",
+        "Gobball Horn",
+        "Gobball Leather"
+      ],
+      "recommended": "Fast resource farming \u0026 Gobball Set"
     },
     {
       "id": "wabbit-island",
@@ -141,7 +884,9 @@
       "max_level": 100,
       "base_kamas_hr": 65000,
       "base_xp_hr": 340000,
-      "key_drops": ["Cawwot Dofus quest mats"],
+      "key_drops": [
+        "Cawwot Dofus quest mats"
+      ],
       "recommended": "XP + Cawwot Dofus progression"
     },
     {
@@ -151,18 +896,24 @@
       "max_level": 150,
       "base_kamas_hr": 115000,
       "base_xp_hr": 720000,
-      "key_drops": ["Kanniball resources", "Moon drops"],
+      "key_drops": [
+        "Kanniball resources",
+        "Moon drops"
+      ],
       "recommended": "Group or strong solo element build"
     },
     {
       "id": "otomai-jungle",
-      "name": "Otomai Island (Jungle & Zoth)",
+      "name": "Otomai Island (Jungle \u0026 Zoth)",
       "min_level": 150,
       "max_level": 200,
       "base_kamas_hr": 190000,
       "base_xp_hr": 1450000,
-      "key_drops": ["Zoth resources", "Otomai quest drops"],
-      "recommended": "High-level XP & kamas grind"
+      "key_drops": [
+        "Zoth resources",
+        "Otomai quest drops"
+      ],
+      "recommended": "High-level XP \u0026 kamas grind"
     }
   ],
   "milestones": [
@@ -171,35 +922,81 @@
       "title": "Incarnam to Astrub (1-20)",
       "min_level": 1,
       "max_level": 20,
-      "gear_hints": ["Boon Set", "Adventurer Set"],
+      "gear_hints": [
+        "Boon Set",
+        "Adventurer Set"
+      ],
       "tasks": [
-        { "id": "incarnam-quests", "title": "Complete Incarnam main questline & dungeon", "kind": "quest" },
-        { "id": "silver-dofus-start", "title": "Descend to Astrub and start Silver Dofus", "kind": "quest" },
-        { "id": "gather-prof", "title": "Pick up Alchemist / Miner / Lumberjack basics", "kind": "profession" }
+        {
+          "id": "incarnam-quests",
+          "title": "Complete Incarnam main questline \u0026 dungeon",
+          "kind": "quest"
+        },
+        {
+          "id": "silver-dofus-start",
+          "title": "Descend to Astrub and start Silver Dofus",
+          "kind": "quest"
+        },
+        {
+          "id": "gather-prof",
+          "title": "Pick up Alchemist / Miner / Lumberjack basics",
+          "kind": "profession"
+        }
       ]
     },
     {
       "id": "m20-50",
-      "title": "Early Sets & Silver Dofus (20-50)",
+      "title": "Early Sets \u0026 Silver Dofus (20-50)",
       "min_level": 20,
       "max_level": 50,
-      "gear_hints": ["Gobball Set", "Tofu Set", "Prespic Set (Wisdom)"],
+      "gear_hints": [
+        "Gobball Set",
+        "Tofu Set",
+        "Prespic Set (Wisdom)"
+      ],
       "tasks": [
-        { "id": "gobball-dungeon", "title": "Clear Gobball Dungeon (Royal Gobball)", "kind": "dungeon" },
-        { "id": "silver-dofus", "title": "Finish Silver Dofus questline in Astrub", "kind": "quest" },
-        { "id": "build-20-40", "title": "Equip Gobball or Tofu set for 7+ AP / 4+ MP", "kind": "gear" }
+        {
+          "id": "gobball-dungeon",
+          "title": "Clear Gobball Dungeon (Royal Gobball)",
+          "kind": "dungeon"
+        },
+        {
+          "id": "silver-dofus",
+          "title": "Finish Silver Dofus questline in Astrub",
+          "kind": "quest"
+        },
+        {
+          "id": "build-20-40",
+          "title": "Equip Gobball or Tofu set for 7+ AP / 4+ MP",
+          "kind": "gear"
+        }
       ]
     },
     {
       "id": "m50-100",
-      "title": "Cawwot Dofus & Midgame (50-100)",
+      "title": "Cawwot Dofus \u0026 Midgame (50-100)",
       "min_level": 50,
       "max_level": 100,
-      "gear_hints": ["Blop Set + Gelano", "Royal Gobball / Tofu"],
+      "gear_hints": [
+        "Blop Set + Gelano",
+        "Royal Gobball / Tofu"
+      ],
       "tasks": [
-        { "id": "cawwot-dofus", "title": "Complete Wa Wabbit's Castle for Cawwot Dofus", "kind": "quest" },
-        { "id": "gelano-goal", "title": "Save kamas or craft Gelano (+1 AP ring)", "kind": "gear" },
-        { "id": "dungeons-50-80", "title": "Run Kwakwa / Bwork / Koolich dungeons", "kind": "dungeon" }
+        {
+          "id": "cawwot-dofus",
+          "title": "Complete Wa Wabbit's Castle for Cawwot Dofus",
+          "kind": "quest"
+        },
+        {
+          "id": "gelano-goal",
+          "title": "Save kamas or craft Gelano (+1 AP ring)",
+          "kind": "gear"
+        },
+        {
+          "id": "dungeons-50-80",
+          "title": "Run Kwakwa / Bwork / Koolich dungeons",
+          "kind": "dungeon"
+        }
       ]
     },
     {
@@ -207,11 +1004,27 @@
       "title": "Crimson / Emerald Prep (100-150)",
       "min_level": 100,
       "max_level": 150,
-      "gear_hints": ["Black Rat / White Rat", "Royal Mastogob", "8-10 AP / 5 MP"],
+      "gear_hints": [
+        "Black Rat / White Rat",
+        "Royal Mastogob",
+        "8-10 AP / 5 MP"
+      ],
       "tasks": [
-        { "id": "otomai-access", "title": "Unlock Otomai Island and complete early reset quests", "kind": "quest" },
-        { "id": "trophy-slots", "title": "Fill trophy / Dofus slots for main element", "kind": "gear" },
-        { "id": "frigost-1", "title": "Enter Frigost I and clear Royal Pingwin / Mastogob", "kind": "dungeon" }
+        {
+          "id": "otomai-access",
+          "title": "Unlock Otomai Island and complete early reset quests",
+          "kind": "quest"
+        },
+        {
+          "id": "trophy-slots",
+          "title": "Fill trophy / Dofus slots for main element",
+          "kind": "gear"
+        },
+        {
+          "id": "frigost-1",
+          "title": "Enter Frigost I and clear Royal Pingwin / Mastogob",
+          "kind": "dungeon"
+        }
       ]
     },
     {
@@ -219,11 +1032,26 @@
       "title": "Endgame Push to 200 (150-200)",
       "min_level": 150,
       "max_level": 200,
-      "gear_hints": ["11/6 AP/MP endgame set", "Exo AP/MP & Ochre/Turquoise"],
+      "gear_hints": [
+        "11/6 AP/MP endgame set",
+        "Exo AP/MP \u0026 Ochre/Turquoise"
+      ],
       "tasks": [
-        { "id": "frigost-2", "title": "Progress Frigost II dungeons (Korriander / Kolosso)", "kind": "dungeon" },
-        { "id": "endgame-build", "title": "Lock in level 190-200 goal build in Build tab", "kind": "gear" },
-        { "id": "kamas-loop", "title": "Run daily HDV craft + high-ROI farming loop", "kind": "farm" }
+        {
+          "id": "frigost-2",
+          "title": "Progress Frigost II dungeons (Korriander / Kolosso)",
+          "kind": "dungeon"
+        },
+        {
+          "id": "endgame-build",
+          "title": "Lock in level 190-200 goal build in Build tab",
+          "kind": "gear"
+        },
+        {
+          "id": "kamas-loop",
+          "title": "Run daily HDV craft + high-ROI farming loop",
+          "kind": "farm"
+        }
       ]
     }
   ]

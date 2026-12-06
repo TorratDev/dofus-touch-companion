@@ -121,23 +121,45 @@
 
       {#if settings}
         <section class="card">
-          <h2>Hotkeys, Ollama &amp; HDV Crop</h2>
+          <h2>Hotkeys, Vision Backend &amp; HDV Crop</h2>
           <div class="form-grid">
             <div class="row-2">
               <label>Fight Hotkey <input bind:value={settings.hotkeys.fight_screenshot} /></label>
               <label>Market Hotkey <input bind:value={settings.hotkeys.market_screenshot} /></label>
             </div>
-            <label>Ollama Endpoint <input bind:value={settings.ollama.endpoint} /></label>
-            <div class="row-2">
-              <label>Chat Model <input bind:value={settings.ollama.model} /></label>
-              <label>Vision Model <input bind:value={settings.ollama.vision_model} /></label>
-            </div>
+            <label>
+              Vision Provider
+              <select bind:value={settings.ollama.provider}>
+                <option value="ollama">Ollama (Local)</option>
+                <option value="openai">OpenAI-Compatible Cloud</option>
+              </select>
+            </label>
+            {#if (settings.ollama.provider || 'ollama') === 'ollama'}
+              <label>Ollama Endpoint <input bind:value={settings.ollama.endpoint} placeholder="http://127.0.0.1:11434" /></label>
+              <div class="row-2">
+                <label>Chat Model <input bind:value={settings.ollama.model} /></label>
+                <label>
+                  Vision Model
+                  <select bind:value={settings.ollama.vision_model}>
+                    <option value="qwen3-vl:8b">qwen3-vl:8b (Default)</option>
+                    <option value="qwen3-vl:4b">qwen3-vl:4b (Low VRAM)</option>
+                  </select>
+                </label>
+              </div>
+            {:else}
+              <label>OpenAI-Compat Endpoint <input bind:value={settings.ollama.openai_endpoint} placeholder="https://api.openai.com/v1" /></label>
+              <div class="row-2">
+                <label>Model <input bind:value={settings.ollama.openai_model} placeholder="gpt-4o-mini" /></label>
+                <label>API Key <input type="password" bind:value={settings.ollama.openai_api_key} placeholder="sk-..." /></label>
+              </div>
+            {/if}
             <div class="row-4">
-              <label>X <input type="number" bind:value={settings.hdv_crop_box.x} /></label>
-              <label>Y <input type="number" bind:value={settings.hdv_crop_box.y} /></label>
-              <label>W <input type="number" bind:value={settings.hdv_crop_box.width} /></label>
-              <label>H <input type="number" bind:value={settings.hdv_crop_box.height} /></label>
+              <label>Crop X <input type="number" min="0" bind:value={settings.hdv_crop_box.x} /></label>
+              <label>Crop Y <input type="number" min="0" bind:value={settings.hdv_crop_box.y} /></label>
+              <label>Crop W <input type="number" min="0" bind:value={settings.hdv_crop_box.width} /></label>
+              <label>Crop H <input type="number" min="0" bind:value={settings.hdv_crop_box.height} /></label>
             </div>
+            <p class="hint">Crop W/H = 0 captures the full emulator screenshot.</p>
             <button class="primary" onclick={saveSettings}>Save Settings</button>
           </div>
         </section>
@@ -159,5 +181,6 @@
   .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
   label.inline { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 12px; }
+  .hint { margin: 0; font-size: 11px; color: var(--muted); }
   .ok { color: var(--accent); font-size: 12px; margin: 0; }
 </style>

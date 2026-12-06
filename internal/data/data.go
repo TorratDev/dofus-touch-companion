@@ -12,29 +12,49 @@ const DefaultRelativePath = "data/touch.json"
 
 // GameData is the read-only Dofus Touch game dataset loaded from data/touch.json.
 type GameData struct {
-	Game          string      `json:"game"`
-	GameVersion   string      `json:"game_version"`
-	Source        string      `json:"source"`
-	ImportedAt    string      `json:"imported_at"`
-	Locale        string      `json:"locale"`
-	SchemaVersion int         `json:"schema_version"`
-	Items         []Item      `json:"items"`
-	Recipes       []Recipe    `json:"recipes"`
-	Monsters      []Monster   `json:"monsters"`
-	Zones         []Zone      `json:"zones"`
-	Milestones    []Milestone `json:"milestones"`
+	Game          string       `json:"game"`
+	GameVersion   string       `json:"game_version"`
+	Source        string       `json:"source"`
+	ImportedAt    string       `json:"imported_at"`
+	Locale        string       `json:"locale"`
+	SchemaVersion int          `json:"schema_version"`
+	Items         []Item       `json:"items"`
+	Recipes       []Recipe     `json:"recipes"`
+	Sets          []ItemSet    `json:"sets,omitempty"`
+	Professions   []Profession `json:"professions,omitempty"`
+	Monsters      []Monster    `json:"monsters"`
+	Zones         []Zone       `json:"zones"`
+	Milestones    []Milestone  `json:"milestones"`
+}
+
+// ItemSet represents an equipment set and its bonuses in Dofus Touch.
+type ItemSet struct {
+	ID      int                      `json:"id"`
+	Name    string                   `json:"name"`
+	Level   int                      `json:"level"`
+	ItemIDs []int                    `json:"item_ids"`
+	Bonuses map[string]map[string]int `json:"bonuses,omitempty"`
+}
+
+// Profession represents a crafting or gathering profession in Dofus Touch.
+type Profession struct {
+	ID       int    `json:"id"`
+	Name     string `json:"name"`
+	Category string `json:"category"` // crafting | gathering
 }
 
 // Item represents an equipment piece, resource, or consumable.
 type Item struct {
-	ID       int            `json:"id"`
-	Name     string         `json:"name"`
-	Type     string         `json:"type"` // resource | equipment | consumable
-	Level    int            `json:"level"`
-	Slot     string         `json:"slot,omitempty"`
-	SetName  string         `json:"set_name,omitempty"`
-	Stats    map[string]int `json:"stats,omitempty"`
-	ImageURL string         `json:"image_url,omitempty"`
+	ID                int            `json:"id"`
+	Name              string         `json:"name"`
+	Type              string         `json:"type"` // resource | equipment | consumable
+	Level             int            `json:"level"`
+	Slot              string         `json:"slot,omitempty"`
+	SetName           string         `json:"set_name,omitempty"`
+	Stats             map[string]int `json:"stats,omitempty"`
+	ImageURL          string         `json:"image_url,omitempty"`
+	Description       string         `json:"description,omitempty"`
+	ClassRestrictions []string       `json:"class_restrictions,omitempty"`
 }
 
 // RecipeIngredient is a single required item and quantity for a craft.
@@ -137,4 +157,57 @@ func (g *GameData) FindItem(query string) (Item, bool) {
 		}
 	}
 	return Item{}, false
+}
+
+// FindRecipe looks up a recipe by case-insensitive result name or result ID string.
+func (g *GameData) FindRecipe(query string) (Recipe, bool) {
+	q := strings.TrimSpace(strings.ToLower(query))
+	for _, r := range g.Recipes {
+		if strings.ToLower(r.ResultName) == q || fmt.Sprintf("%d", r.ResultID) == q {
+			return r, true
+		}
+	}
+	return Recipe{}, false
+}
+
+// Save atomically writes GameData as formatted JSON to path.
+func Save(path string, gd *GameData) error {
+	if path == "" {
+		path = DefaultPath()
+	}
+	if gd == nil {
+		return fmt.Errorf("cannot save nil GameData")
+	}
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("create data dir %s: %w", dir, err)
+	}
+	raw, err := json.MarshalIndent(gd, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal game data: %w", err)
+	}
+	raw = append(raw, '\n')
+
+	tmp, err := os.CreateTemp(dir, ".touch-*.json.tmp")
+	if err != nil {
+		return fmt.Errorf("create temp file: %w", err)
+	}
+	tmpPath := tmp.Name()
+	cleanup := func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmpPath)
+	}
+	if _, err := tmp.Write(raw); err != nil {
+		cleanup()
+		return fmt.Errorf("write temp file: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("close temp file: %w", err)
+	}
+	if err := os.Rename(tmpPath, path); err != nil {
+		_ = os.Remove(tmpPath)
+		return fmt.Errorf("replace %s: %w", path, err)
+	}
+	return nil
 }

@@ -115,12 +115,17 @@ type HotkeyConfig struct {
 	MarketScreenshot string `json:"market_screenshot"`
 }
 
-// OllamaConfig configures local LLM / vision model settings.
+// OllamaConfig configures local Ollama and optional OpenAI-compatible cloud vision/LLM settings.
 type OllamaConfig struct {
-	Endpoint    string `json:"endpoint"`
-	Model       string `json:"model"`
-	VisionModel string `json:"vision_model"`
-	Enabled     bool   `json:"enabled"`
+	Provider       string `json:"provider,omitempty"` // "ollama" (default) | "openai"
+	Endpoint       string `json:"endpoint"`
+	Model          string `json:"model"`
+	VisionModel    string `json:"vision_model"`
+	KeepAlive      string `json:"keep_alive,omitempty"`
+	OpenAIEndpoint string `json:"openai_endpoint,omitempty"`
+	OpenAIAPIKey   string `json:"openai_api_key,omitempty"`
+	OpenAIModel    string `json:"openai_model,omitempty"`
+	Enabled        bool   `json:"enabled"`
 }
 
 // AppSettings aggregates typed settings persisted in the settings table.
@@ -648,9 +653,13 @@ func (s *Store) GetAppSettings() (AppSettings, error) {
 			MarketScreenshot: "Ctrl+Shift+M",
 		},
 		Ollama: OllamaConfig{
-			Endpoint:    "http://127.0.0.1:11434",
-			Model:       "qwen2.5:7b",
-			VisionModel: "llama3.2-vision",
+			Provider:       "ollama",
+			Endpoint:       "http://127.0.0.1:11434",
+			Model:          "qwen2.5:7b",
+			VisionModel:    "qwen3-vl:8b",
+			KeepAlive:      "2m",
+			OpenAIEndpoint: "https://api.openai.com/v1",
+			OpenAIModel:    "gpt-4o-mini",
 		},
 	}
 
