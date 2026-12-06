@@ -23,6 +23,7 @@
   let drawerOpen = $state(false);
   let closeConfirmOpen = $state(false);
   let toast = $state('');
+  let pricePrefill = $state('');
 
   let preflight = $state<PreflightReport | null>(null);
   let emuStatus = $state<EmuStatus>({
@@ -120,9 +121,19 @@
     {#if activeTab === 'play'}
       <PlayTab status={emuStatus} {preflight} onRefreshPreflight={async () => { preflight = await api.preflight(); }} />
     {:else if activeTab === 'prices'}
-      <PricesTab server={activeProfile?.server ?? 'Talok'} />
+      <PricesTab
+        server={activeProfile?.server ?? 'Talok'}
+        screenshots={emuStatus.screenshots || []}
+        prefillItem={pricePrefill}
+        marketHotkey={settings?.hotkeys.market_screenshot ?? 'Ctrl+Shift+M'}
+      />
     {:else if activeTab === 'economy'}
-      <EconomyTab />
+      <EconomyTab
+        onPriceCheck={(name) => {
+          pricePrefill = name;
+          activeTab = 'prices';
+        }}
+      />
     {:else if activeTab === 'fight'}
       <FightTab screenshots={emuStatus.screenshots || []} />
     {:else if activeTab === 'plan'}

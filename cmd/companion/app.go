@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"sync"
+	"time"
 
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
@@ -11,6 +13,7 @@ import (
 	"dofus-touch-companion/internal/planner"
 	"dofus-touch-companion/internal/profile"
 	"dofus-touch-companion/internal/store"
+	"dofus-touch-companion/internal/vision"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -24,6 +27,7 @@ type App struct {
 	profiles *profile.Service
 	economy  *economy.Service
 	planner  *planner.Service
+	hdvQueue *economy.HDVQueue
 
 	hotkeys *hotkeyManager
 	tray    *trayManager
@@ -42,8 +46,16 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 		economy:  economy.NewService(st),
 		planner:  planner.NewService(st),
 	}
+	a.hdvQueue = economy.NewHDVQueue(a.economy, func(snap economy.HDVQueueSnapshot) {
+		if a.ctx != nil {
+			runtime.EventsEmit(a.ctx, "hdv:queue-updated", snap)
+		}
+	})
 	a.hotkeys = newHotkeyManager(func(kind string) {
 		name, err := a.TakeScreenshot()
+		if err == nil && kind == "market" && name != "" {
+			_, _ = a.EnqueueHDVScreenshot(name)
+		}
 		if a.ctx != nil {
 			runtime.EventsEmit(a.ctx, "hotkey:triggered", map[string]any{
 				"kind":       kind,
@@ -279,6 +291,130 @@ func (a *App) AnalyzeCrafts() ([]economy.CraftAnalysis, error) {
 		return nil, err
 	}
 	return a.economy.AnalyzeCrafts(p.Server, a.data)
+}
+
+func (a *App) AnalyzeCraftsFiltered(qty int, onlyProfessions bool, withinBudget bool) ([]economy.CraftAnalysis, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return nil, err
+	}
+	return a.economy.AnalyzeCraftsWithOptions(p, a.data, economy.CraftFilter{
+		Qty:               qty,
+		OnlyMyProfessions: onlyProfessions,
+		WithinBudget:      withinBudget,
+	})
+}
+
+func (a *App) PriceCheckChecklist() ([]economy.PriceCheckItem, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return nil, err
+	}
+	return a.economy.BuildPriceCheckChecklist(p, a.data)
+}
+
+func (a *App) ListItems(query string) []data.Item {
+	if a.data == nil {
+		return []data.Item{}
+	}
+	q := strings.TrimSpace(strings.ToLower(query))
+	out := make([]data.Item, 0, len(a.data.Items))
+	for _, it := range a.data.Items {
+		if q == "" || strings.Contains(strings.ToLower(it.Name), q) {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// --- Vision & Batch HDV Queue ---
+
+func (a *App) visionClient() (*vision.Client, store.AppSettings) {
+	cfg, _ := a.profiles.Settings()
+	return vision.NewClient(cfg.Ollama, nil), cfg
+}
+
+func (a *App) VisionHealth() vision.HealthStatus {
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return vc.CheckHealth(ctx)
+}
+
+func (a *App) PrewarmVision() error {
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return vc.Prewarm(ctx)
+}
+
+func (a *App) boostNamesForProfile(p store.Profile) map[string]bool {
+	boost := map[string]bool{}
+	for _, w := range p.Watchlist {
+		if t := strings.TrimSpace(strings.ToLower(w)); t != "" {
+			boost[t] = true
+		}
+	}
+	if a.data == nil || len(p.Professions) == 0 {
+		return boost
+	}
+	profSet := map[string]bool{}
+	for _, pr := range p.Professions {
+		if t := strings.TrimSpace(strings.ToLower(pr)); t != "" {
+			profSet[t] = true
+		}
+	}
+	for _, r := range a.data.Recipes {
+		if profSet[strings.ToLower(r.Profession)] {
+			boost[strings.ToLower(r.ResultName)] = true
+			for _, ing := range r.Ingredients {
+				boost[strings.ToLower(ing.ItemName)] = true
+			}
+		}
+	}
+	return boost
+}
+
+func (a *App) CaptureHDVNow() (economy.HDVJob, error) {
+	name, err := a.TakeScreenshot()
+	if err != nil {
+		return economy.HDVJob{}, err
+	}
+	return a.EnqueueHDVScreenshot(name)
+}
+
+func (a *App) EnqueueHDVScreenshot(filename string) (economy.HDVJob, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return economy.HDVJob{}, err
+	}
+	vc, cfg := a.visionClient()
+	shotPath := filepath.Join(a.emu.ShotsDir, filepath.Base(filename))
+	return a.hdvQueue.Enqueue(shotPath, filepath.Base(filename), p.Server, a.data, a.boostNamesForProfile(p), cfg.HDVCropBox, vc), nil
+}
+
+func (a *App) GetHDVQueue() economy.HDVQueueSnapshot {
+	return a.hdvQueue.Snapshot()
+}
+
+func (a *App) UpdateHDVStagedRow(row economy.StagedRow) error {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return err
+	}
+	return a.hdvQueue.UpdateRow(p.Server, row)
+}
+
+func (a *App) CommitHDVQueue() (economy.CommitSummary, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return economy.CommitSummary{}, err
+	}
+	return a.hdvQueue.CommitSelected(p.Server, a.data)
+}
+
+func (a *App) ClearHDVQueue() {
+	a.hdvQueue.Clear()
 }
 
 func (a *App) RankFarmSpots() ([]economy.FarmSpotRank, error) {

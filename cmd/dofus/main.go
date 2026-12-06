@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -13,9 +14,11 @@ import (
 
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
+	"dofus-touch-companion/internal/importer"
 	"dofus-touch-companion/internal/planner"
 	"dofus-touch-companion/internal/profile"
 	"dofus-touch-companion/internal/store"
+	"dofus-touch-companion/internal/vision"
 )
 
 func main() {
@@ -48,14 +51,7 @@ func run(args []string, out io.Writer) error {
 	}
 
 	if sub == "data" {
-		gd, err := data.Load(*dataPath)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(out, "Game: %s %s (schema v%d, locale=%s, source=%s)\n", gd.Game, gd.GameVersion, gd.SchemaVersion, gd.Locale, gd.Source)
-		fmt.Fprintf(out, "Items: %d | Recipes: %d | Monsters: %d | Zones: %d | Milestones: %d\n",
-			len(gd.Items), len(gd.Recipes), len(gd.Monsters), len(gd.Zones), len(gd.Milestones))
-		return nil
+		return runData(subArgs, *dataPath, out)
 	}
 
 	st, err := store.Open(*dbPath)
@@ -105,6 +101,8 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return runPlan(subArgs, profSvc, planSvc, loaded, out)
+	case "vision":
+		return runVision(subArgs, profSvc, out)
 	default:
 		return fmt.Errorf("unknown subcommand %q (run 'dofus help')", sub)
 	}
@@ -120,10 +118,118 @@ Commands:
   profile list|show|create|use|update   Manage character profiles
   price set <item> <kamas>              Record HDV price on active server
   price list                            Show server price book
-  craft                                 Analyze recipe craft profitability
+  craft [-qty N] [-checklist]           Analyze lot-mix Craft ROI & shopping lists
   farm [list|log]                       Rank farming spots or log a session
   plan [check <milestone> <task>]       Show progression milestone & tasks
-  data                                  Inspect data/touch.json metadata`)
+  vision status                         Check Ollama / cloud vision readiness
+  data [info|update|validate|enrich]    Manage offline Dofus Touch data`)
+}
+
+func runData(args []string, dataPath string, out io.Writer) error {
+	sub := "info"
+	subArgs := args
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		sub = args[0]
+		subArgs = args[1:]
+	}
+
+	switch sub {
+	case "info":
+		gd, err := data.Load(dataPath)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Game: %s %s (schema v%d, locale=%s, source=%s)\n", gd.Game, gd.GameVersion, gd.SchemaVersion, gd.Locale, gd.Source)
+		fmt.Fprintf(out, "Items: %d | Recipes: %d | Sets: %d | Professions: %d | Monsters: %d | Zones: %d | Milestones: %d\n",
+			len(gd.Items), len(gd.Recipes), len(gd.Sets), len(gd.Professions), len(gd.Monsters), len(gd.Zones), len(gd.Milestones))
+		return nil
+
+	case "validate":
+		gd, err := data.Load(dataPath)
+		if err != nil {
+			return err
+		}
+		if err := importer.Validate(gd); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "OK: %s passed Dofus Touch invariant validation (%d items, %d recipes)\n", dataPath, len(gd.Items), len(gd.Recipes))
+		return nil
+
+	case "update":
+		fs := flag.NewFlagSet("data update", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		srcKind := fs.String("source", "seed", "data source: seed | file | url")
+		inputPath := fs.String("input", "", "local JSON input path (for -source file)")
+		srcURL := fs.String("url", "", "JSON snapshot URL (for -source url)")
+		locale := fs.String("locale", "en", "dataset locale")
+		outPath := fs.String("out", dataPath, "output touch.json path")
+		merge := fs.Bool("merge", true, "preserve existing monsters/zones/milestones if absent in source")
+		if err := fs.Parse(subArgs); err != nil {
+			return err
+		}
+
+		var src importer.Source
+		switch strings.ToLower(*srcKind) {
+		case "seed":
+			src = importer.TouchSeedSource{}
+		case "file":
+			src = importer.LocalJSONSource{}
+		case "url":
+			src = importer.HTTPJSONSource{}
+		default:
+			return fmt.Errorf("unknown -source %q (expected seed, file, or url)", *srcKind)
+		}
+
+		gd, err := importer.Update(context.Background(), src, importer.FetchOptions{
+			Locale:    *locale,
+			InputPath: *inputPath,
+			URL:       *srcURL,
+		}, *outPath, *merge)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Updated %s (game=%s, source=%s, items=%d, recipes=%d, sets=%d, professions=%d)\n",
+			*outPath, gd.Game, gd.Source, len(gd.Items), len(gd.Recipes), len(gd.Sets), len(gd.Professions))
+		return nil
+
+	case "enrich":
+		fs := flag.NewFlagSet("data enrich", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		from := fs.String("from", "encyclopedia", "enrichment source (encyclopedia)")
+		only := fs.String("only", "image_url", "field to enrich: image_url | stats | set_name")
+		cacheDir := fs.String("cache", importer.DefaultCacheDir, "disk cache directory")
+		limit := fs.Int("limit", 0, "max uncached items to fetch (0 = all)")
+		refresh := fs.Bool("refresh", false, "bypass disk cache")
+		if err := fs.Parse(subArgs); err != nil {
+			return err
+		}
+		gd, err := data.Load(dataPath)
+		if err != nil {
+			return err
+		}
+		rep, err := importer.Enrich(context.Background(), gd, importer.EnrichOptions{
+			From:     *from,
+			Only:     *only,
+			CacheDir: *cacheDir,
+			Limit:    *limit,
+			Refresh:  *refresh,
+		})
+		if err != nil {
+			return err
+		}
+		if err := importer.Validate(gd); err != nil {
+			return err
+		}
+		if err := data.Save(dataPath, gd); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Enriched %s (%s): cache_hits=%d fetched=%d updated=%d skipped=%d\n",
+			dataPath, *only, rep.CacheHits, rep.Fetched, rep.Updated, rep.Skipped)
+		return nil
+
+	default:
+		return fmt.Errorf("unknown data subcommand %q (expected info, update, validate, or enrich)", sub)
+	}
 }
 
 func runProfile(args []string, svc *profile.Service, out io.Writer) error {
@@ -302,25 +408,97 @@ func runCraft(args []string, profSvc *profile.Service, econSvc *economy.Service,
 	fs := flag.NewFlagSet("craft", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	server := fs.String("server", active.Server, "server name")
+	qty := fs.Int("qty", 1, "craft quantity (e.g. 1, 5, 10)")
 	limit := fs.Int("limit", 20, "max rows")
+	myProf := fs.Bool("my-professions", false, "filter to active profile professions")
+	withinBudget := fs.Bool("within-budget", false, "filter to capital <= active profile budget")
+	profession := fs.String("profession", "", "filter by profession name")
+	shopping := fs.String("shopping", "", "print optimal x1/x10/x100 shopping list for recipe name")
+	checklist := fs.Bool("checklist", false, "print prioritized missing/stale ingredients to price-check")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
-	rows, err := econSvc.AnalyzeCrafts(*server, gd)
+	prof := active
+	prof.Server = *server
+
+	if *checklist {
+		items, err := econSvc.BuildPriceCheckChecklist(prof, gd)
+		if err != nil {
+			return err
+		}
+		if len(items) == 0 {
+			fmt.Fprintf(out, "All recipe ingredients and results on %s have fresh prices.\n", *server)
+			return nil
+		}
+		tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(tw, "PRIORITY\tITEM\tSTATUS\tUSED_BY\tPROFESSIONS")
+		for _, it := range items {
+			prio := ""
+			if it.Priority {
+				prio = "*"
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%s\n", prio, it.ItemName, it.Status, it.UsedByRecipes, strings.Join(it.Professions, ","))
+		}
+		return tw.Flush()
+	}
+
+	rows, err := econSvc.AnalyzeCraftsWithOptions(prof, gd, economy.CraftFilter{
+		Qty:               *qty,
+		OnlyMyProfessions: *myProf,
+		WithinBudget:      *withinBudget,
+		Profession:        *profession,
+	})
 	if err != nil {
 		return err
 	}
+
+	if strings.TrimSpace(*shopping) != "" {
+		target := strings.TrimSpace(strings.ToLower(*shopping))
+		for _, r := range rows {
+			if strings.ToLower(r.ResultName) == target {
+				fmt.Fprintf(out, "%s x%d (%s, %s) · Capital: %d k · Breakeven/u: %d k · Net: %d k (%.1f%% ROI)\n",
+					r.ResultName, r.Qty, r.Profession, r.ItemTag, r.CapitalRequired, r.BreakevenPrice, r.NetProfit, r.ROIPercent)
+				tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+				fmt.Fprintln(tw, "INGREDIENT\tREQ\tx1\tx10\tx100\tLEFTOVER\tCOST\tFRESHNESS")
+				for _, line := range r.ShoppingList {
+					fmt.Fprintf(tw, "%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\n",
+						line.ItemName, line.RequiredQty, line.Count1, line.Count10, line.Count100, line.LeftoverQty, line.Cost, line.Freshness)
+				}
+				return tw.Flush()
+			}
+		}
+		return fmt.Errorf("recipe %q not found in filtered results", *shopping)
+	}
+
 	if len(rows) > *limit {
 		rows = rows[:*limit]
 	}
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "ITEM\tPROF\tCOST\tSELL\tFEE(2%)\tNET\tROI%\tMISSING")
+	fmt.Fprintln(tw, "ITEM\tTAG\tPROF\tQTY\tCAPITAL\tBREAKEVEN\tSELL\tFEE(2%)\tNET\tROI%\tFRESH")
 	for _, r := range rows {
-		fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%d\t%d\t%.1f%%\t%d\n",
-			r.ResultName, r.Profession, r.IngredientCost, r.SellPrice, r.ListingFee, r.NetProfit, r.ROIPercent, r.MissingPrices)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%.1f%%\t%s\n",
+			r.ResultName, r.ItemTag, r.Profession, r.Qty, r.CapitalRequired, r.BreakevenPrice, r.SellPrice, r.ListingFee, r.NetProfit, r.ROIPercent, r.Freshness)
 	}
 	return tw.Flush()
+}
+
+func runVision(args []string, profSvc *profile.Service, out io.Writer) error {
+	sub := "status"
+	if len(args) > 0 {
+		sub = args[0]
+	}
+	if sub != "status" {
+		return fmt.Errorf("unknown vision subcommand %q (expected status)", sub)
+	}
+	cfg, err := profSvc.Settings()
+	if err != nil {
+		return err
+	}
+	st := vision.NewClient(cfg.Ollama, nil).CheckHealth(context.Background())
+	fmt.Fprintf(out, "Provider: %s | Endpoint: %s | Model: %s | Ready: %v\n", st.Provider, st.Endpoint, st.VisionModel, st.OK)
+	fmt.Fprintln(out, st.Message)
+	return nil
 }
 
 func runFarm(args []string, st *store.Store, profSvc *profile.Service, gd *data.GameData, out io.Writer) error {

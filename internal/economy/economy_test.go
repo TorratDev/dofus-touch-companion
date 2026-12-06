@@ -2,6 +2,7 @@ package economy
 
 import (
 	"testing"
+	"time"
 
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/store"
@@ -61,5 +62,137 @@ func TestAnalyzeCraftsAndRankFarmSpots(t *testing.T) {
 	spots := RankFarmSpots(store.Profile{Level: 25, BonusPack: true, Wisdom: 100, Prospection: 100}, gd)
 	if len(spots) != 2 || spots[0].ZoneID != "z2" || !spots[0].InBracket {
 		t.Fatalf("unexpected farm spots: %+v", spots)
+	}
+}
+
+func TestComputeOptimalLotMix(t *testing.T) {
+	// Case 1: Mixed x10 + x1 (need 13, p1=100, p10=800 -> 1x10 + 3x1 = 1100)
+	m1 := ComputeOptimalLotMix(13, 100, 800, 0)
+	if m1.Missing || m1.Count10 != 1 || m1.Count1 != 3 || m1.TotalCost != 1100 || m1.LeftoverQty != 0 {
+		t.Fatalf("unexpected lot mix 13: %+v", m1)
+	}
+
+	// Case 2: Overbuying x10 is cheaper than 9x1 (need 9, p1=100, p10=800 -> 1x10 = 800, leftover 1)
+	m2 := ComputeOptimalLotMix(9, 100, 800, 0)
+	if m2.Count10 != 1 || m2.Count1 != 0 || m2.TotalCost != 800 || m2.LeftoverQty != 1 {
+		t.Fatalf("expected overbuy x10 for qty=9, got %+v", m2)
+	}
+
+	// Case 3: Missing x1, fallback to x10
+	m3 := ComputeOptimalLotMix(5, 0, 750, 0)
+	if m3.Missing || m3.Count10 != 1 || m3.TotalCost != 750 || m3.LeftoverQty != 5 {
+		t.Fatalf("expected x10 fallback, got %+v", m3)
+	}
+
+	// Case 4: x100 + x10 + x1 (need 112, p1=20, p10=150, p100=1200 -> 1x100 + 1x10 + 2x1 = 1390)
+	m4 := ComputeOptimalLotMix(112, 20, 150, 1200)
+	if m4.Count100 != 1 || m4.Count10 != 1 || m4.Count1 != 2 || m4.TotalCost != 1390 {
+		t.Fatalf("unexpected lot mix 112: %+v", m4)
+	}
+
+	// Case 5: No prices -> Missing
+	m5 := ComputeOptimalLotMix(5, 0, 0, 0)
+	if !m5.Missing {
+		t.Fatalf("expected Missing=true when all lot prices are 0")
+	}
+}
+
+func TestFreshnessBadge(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	if got := FreshnessBadge(now.Add(-2*time.Hour).Format(time.RFC3339), now); got != "fresh" {
+		t.Fatalf("expected fresh, got %q", got)
+	}
+	if got := FreshnessBadge(now.Add(-72*time.Hour).Format(time.RFC3339), now); got != "aging" {
+		t.Fatalf("expected aging, got %q", got)
+	}
+	if got := FreshnessBadge(now.Add(-10*24*time.Hour).Format(time.RFC3339), now); got != "stale" {
+		t.Fatalf("expected stale, got %q", got)
+	}
+	if got := FreshnessBadge("", now); got != "missing" {
+		t.Fatalf("expected missing, got %q", got)
+	}
+}
+
+func TestCraftROIOptionsTaxBreakevenAndChecklist(t *testing.T) {
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	gd := &data.GameData{
+		Items: []data.Item{
+			{ID: 1, Name: "Gobball Wool", Type: "resource"},
+			{ID: 2, Name: "Gobball Leather", Type: "resource"},
+			{ID: 3, Name: "Ash Wood", Type: "resource"},
+			{ID: 10, Name: "Gobball Cape", Type: "equipment"},
+			{ID: 11, Name: "Recall Potion", Type: "consumable"},
+		},
+		Recipes: []data.Recipe{
+			{
+				ResultID:   10,
+				ResultName: "Gobball Cape",
+				Profession: "Tailor",
+				Level:      20,
+				Ingredients: []data.RecipeIngredient{
+					{ItemID: 1, ItemName: "Gobball Wool", Qty: 10},
+					{ItemID: 2, ItemName: "Gobball Leather", Qty: 4},
+				},
+			},
+			{
+				ResultID:   11,
+				ResultName: "Recall Potion",
+				Profession: "Alchemist",
+				Level:      10,
+				Ingredients: []data.RecipeIngredient{
+					{ItemID: 1, ItemName: "Gobball Wool", Qty: 1},
+					{ItemID: 3, ItemName: "Ash Wood", Qty: 2},
+				},
+			},
+		},
+	}
+
+	svc := NewService(s)
+	// For qty=5 Gobball Cape: needs 50 Wool (5*x10=5*800=4000) + 20 Leather (2*x10=2*1500=3000) = 7000
+	_, _ = svc.SetPrice("Talok", "Gobball Wool", 100, 800, 0, gd)
+	_, _ = svc.SetPrice("Talok", "Gobball Leather", 200, 1500, 0, gd)
+	_, _ = svc.SetPrice("Talok", "Gobball Cape", 3000, 0, 0, gd)
+
+	prof := store.Profile{
+		Server:      "Talok",
+		Professions: []string{"Tailor"},
+		Budget:      10000,
+	}
+
+	crafts, err := svc.AnalyzeCraftsWithOptions(prof, gd, CraftFilter{
+		Qty:               5,
+		OnlyMyProfessions: true,
+		WithinBudget:      true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(crafts) != 1 || crafts[0].ResultName != "Gobball Cape" {
+		t.Fatalf("expected only Gobball Cape matching Tailor & budget, got %+v", crafts)
+	}
+	c := crafts[0]
+	// Total sell = 5 * 3000 = 15000; 2% fee = 300; 1% mod fee = 150; capital = 7000 + 300 = 7300; net = 15000 - 300 - 7000 = 7700
+	if c.IngredientCost != 7000 || c.ListingFee != 300 || c.ModFeeEstimate != 150 || c.CapitalRequired != 7300 || c.NetProfit != 7700 {
+		t.Fatalf("unexpected qty=5 tax/capital math: %+v", c)
+	}
+	if c.ItemTag != "gear" || c.Freshness != "fresh" || !c.MatchesProfession || !c.WithinBudget {
+		t.Fatalf("unexpected tags/flags: %+v", c)
+	}
+	if c.BreakevenPrice <= 0 || len(c.ShoppingList) != 2 || len(c.SharedIngredients) != 1 {
+		t.Fatalf("expected breakeven, shopping list, and shared ingredient (Gobball Wool), got %+v", c)
+	}
+
+	// Checklist should report Ash Wood and Recall Potion as missing
+	checklist, err := svc.BuildPriceCheckChecklist(prof, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(checklist) != 2 {
+		t.Fatalf("expected 2 missing items in checklist, got %+v", checklist)
 	}
 }

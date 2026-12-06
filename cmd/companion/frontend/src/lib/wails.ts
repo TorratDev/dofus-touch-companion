@@ -41,11 +41,23 @@ export interface Profile {
   watchlist: string[];
 }
 
+export interface OllamaConfig {
+  provider?: string;
+  endpoint: string;
+  model: string;
+  vision_model: string;
+  keep_alive?: string;
+  openai_endpoint?: string;
+  openai_api_key?: string;
+  openai_model?: string;
+  enabled: boolean;
+}
+
 export interface AppSettings {
   active_profile_id: number;
   hdv_crop_box: { x: number; y: number; width: number; height: number };
   hotkeys: { fight_screenshot: string; market_screenshot: string };
-  ollama: { endpoint: string; model: string; vision_model: string; enabled: boolean };
+  ollama: OllamaConfig;
   always_on_top: boolean;
 }
 
@@ -60,6 +72,21 @@ export interface PriceEntry {
   source: string;
   observed_at: string;
   stale: boolean;
+  freshness: 'fresh' | 'aging' | 'stale' | 'missing';
+}
+
+export interface ShoppingLine {
+  item_id: number;
+  item_name: string;
+  required_qty: number;
+  count_1: number;
+  count_10: number;
+  count_100: number;
+  leftover_qty: number;
+  cost: number;
+  freshness: string;
+  shared_count: number;
+  missing: boolean;
 }
 
 export interface CraftAnalysis {
@@ -67,13 +94,104 @@ export interface CraftAnalysis {
   result_name: string;
   profession: string;
   level: number;
+  qty: number;
+  item_tag: 'gear' | 'stackable';
   ingredient_cost: number;
   sell_price: number;
   listing_fee: number;
+  mod_fee_estimate: number;
+  capital_required: number;
+  breakeven_price: number;
   net_profit: number;
   roi_percent: number;
   missing_prices: number;
   stale_prices: number;
+  freshness: 'fresh' | 'aging' | 'stale' | 'missing';
+  matches_profession: boolean;
+  within_budget: boolean;
+  shared_ingredients?: string[];
+  shopping_list?: ShoppingLine[];
+}
+
+export interface PriceCheckItem {
+  item_id: number;
+  item_name: string;
+  status: 'missing' | 'stale';
+  used_by_recipes: number;
+  professions: string[];
+  priority: boolean;
+}
+
+export interface GameItem {
+  id: number;
+  name: string;
+  type: string;
+  level: number;
+}
+
+export interface VisionHealth {
+  ok: boolean;
+  provider: string;
+  endpoint: string;
+  vision_model: string;
+  model_installed: boolean;
+  available_models?: string[];
+  message: string;
+  pull_command?: string;
+}
+
+export interface MatchCandidate {
+  item_id: number;
+  item_name: string;
+  item_type: string;
+  score: number;
+}
+
+export interface Anomaly {
+  code: string;
+  severity: 'high' | 'warn';
+  message: string;
+}
+
+export interface HDVJob {
+  id: string;
+  screenshot_name: string;
+  thumbnail_data_uri?: string;
+  status: 'queued' | 'processing' | 'done' | 'error';
+  view_type?: string;
+  error?: string;
+  created_at: string;
+}
+
+export interface StagedRow {
+  row_id: string;
+  raw_name: string;
+  selected_item_id: number;
+  selected_item_name: string;
+  candidates?: MatchCandidate[];
+  view_type: string;
+  price_1: number;
+  price_10: number;
+  price_100: number;
+  second_lowest_price?: number;
+  checked: boolean;
+  anomalies?: Anomaly[];
+  sources: string[];
+  thumbnail_data_uri?: string;
+}
+
+export interface HDVQueueSnapshot {
+  jobs: HDVJob[];
+  rows: StagedRow[];
+}
+
+export interface CommitSummary {
+  saved_count: number;
+  server: string;
+  top_craft?: string;
+  top_profit?: number;
+  top_roi?: number;
+  message: string;
 }
 
 export interface FarmSpotRank {
@@ -205,6 +323,19 @@ export const api = {
   listPrices: () => call<PriceEntry[]>('ListPrices'),
   setPrice: (item: string, unit: number, x10: number, x100: number) => call<unknown>('SetPrice', item, unit, x10, x100),
   analyzeCrafts: () => call<CraftAnalysis[]>('AnalyzeCrafts'),
+  analyzeCraftsFiltered: (qty: number, onlyProfessions: boolean, withinBudget: boolean) =>
+    call<CraftAnalysis[]>('AnalyzeCraftsFiltered', qty, onlyProfessions, withinBudget),
+  priceCheckChecklist: () => call<PriceCheckItem[]>('PriceCheckChecklist'),
+  listItems: (query: string) => call<GameItem[]>('ListItems', query),
+
+  visionHealth: () => call<VisionHealth>('VisionHealth'),
+  prewarmVision: () => call<void>('PrewarmVision'),
+  captureHDVNow: () => call<HDVJob>('CaptureHDVNow'),
+  enqueueHDVScreenshot: (filename: string) => call<HDVJob>('EnqueueHDVScreenshot', filename),
+  getHDVQueue: () => call<HDVQueueSnapshot>('GetHDVQueue'),
+  updateHDVStagedRow: (row: StagedRow) => call<void>('UpdateHDVStagedRow', row),
+  commitHDVQueue: () => call<CommitSummary>('CommitHDVQueue'),
+  clearHDVQueue: () => call<void>('ClearHDVQueue'),
   rankFarmSpots: () => call<FarmSpotRank[]>('RankFarmSpots'),
   logFarmSession: (zone: string, mins: number, kamas: number, xp: number, notes: string) =>
     call<FarmSession>('LogFarmSession', zone, mins, kamas, xp, notes),
