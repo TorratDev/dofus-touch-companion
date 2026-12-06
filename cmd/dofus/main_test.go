@@ -42,6 +42,15 @@ func TestCLIEndToEnd(t *testing.T) {
 	if out := runCmd("farm"); !strings.Contains(out, "Gobball Corner") {
 		t.Fatalf("unexpected farm output: %s", out)
 	}
+	if out := runCmd("farm", "log", "-zone", "Tainela / Gobball Corner", "-sec", "600", "-fights", "10", "-kamas", "5000"); !strings.Contains(out, "60.0 fights/hr") {
+		t.Fatalf("unexpected farm log output: %s", out)
+	}
+	if out := runCmd("farm", "sessions"); !strings.Contains(out, "Gobball Corner") || !strings.Contains(out, "60.0") {
+		t.Fatalf("unexpected farm sessions output: %s", out)
+	}
+	if out := runCmd("data", "validate"); !strings.Contains(out, "OK:") {
+		t.Fatalf("unexpected data validate output: %s", out)
+	}
 	if out := runCmd("plan"); !strings.Contains(out, "Early Sets & Silver Dofus") {
 		t.Fatalf("unexpected plan output: %s", out)
 	}

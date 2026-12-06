@@ -194,13 +194,37 @@ export interface CommitSummary {
   message: string;
 }
 
+export interface DropROI {
+  monster_name: string;
+  item_id: number;
+  item_name: string;
+  base_rate: number;
+  effective_rate: number;
+  pp_threshold?: number;
+  unit_price: number;
+  expected_kamas: number;
+  missing_price: boolean;
+}
+
 export interface FarmSpotRank {
   zone_id: string;
   zone_name: string;
+  sub_areas?: string[];
   level_range: string;
+  expected_kamas_per_fight: number;
+  fights_per_hr: number;
+  speed_source: 'learned' | 'default';
+  session_count: number;
+  total_fights_logged: number;
+  price_source: 'hdv' | 'partial-hdv' | 'baseline';
+  missing_drop_prices: number;
   kamas_per_hr: number;
   xp_per_hr: number;
+  bonus_pack_applied: boolean;
+  drop_multiplier: number;
+  xp_multiplier: number;
   key_drops: string[];
+  drops?: DropROI[];
   recommended: string;
   in_bracket: boolean;
 }
@@ -211,6 +235,8 @@ export interface FarmSession {
   zone_id: string;
   zone_name: string;
   duration_min: number;
+  duration_sec: number;
+  fights_done: number;
   kamas_earned: number;
   xp_earned: number;
   notes: string;
@@ -337,8 +363,15 @@ export const api = {
   commitHDVQueue: () => call<CommitSummary>('CommitHDVQueue'),
   clearHDVQueue: () => call<void>('ClearHDVQueue'),
   rankFarmSpots: () => call<FarmSpotRank[]>('RankFarmSpots'),
-  logFarmSession: (zone: string, mins: number, kamas: number, xp: number, notes: string) =>
-    call<FarmSession>('LogFarmSession', zone, mins, kamas, xp, notes),
+  logFarmSession: (
+    zoneId: string,
+    zoneName: string,
+    durationSec: number,
+    fightsDone: number,
+    kamas: number,
+    xp: number,
+    notes: string,
+  ) => call<FarmSession>('LogFarmSession', zoneId, zoneName, durationSec, fightsDone, kamas, xp, notes),
   listFarmSessions: () => call<FarmSession[]>('ListFarmSessions'),
 
   listBosses: () => call<Monster[]>('ListBosses'),

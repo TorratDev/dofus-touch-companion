@@ -129,9 +129,56 @@ func ValidateTouchData(gd *data.GameData) []ValidationError {
 		checkTextForPC(prefix, r.ResultName, add)
 	}
 
+	monsterByID := make(map[int]data.Monster, len(gd.Monsters))
+	requiredElements := []string{"neutral", "earth", "fire", "water", "air"}
 	for i, m := range gd.Monsters {
 		prefix := fmt.Sprintf("monsters[%d]", i)
-		checkTextForPC(prefix, m.Name+" "+m.Zone+" "+m.Notes, add)
+		if m.ID <= 0 {
+			add(prefix+".id", fmt.Sprintf("must be positive, got %d", m.ID))
+		} else if _, dup := monsterByID[m.ID]; dup {
+			add(prefix+".id", fmt.Sprintf("duplicate monster id %d", m.ID))
+		} else {
+			monsterByID[m.ID] = m
+		}
+		if strings.TrimSpace(m.Name) == "" {
+			add(prefix+".name", "monster name cannot be empty")
+		}
+		if m.Level < 1 || m.Level > 200 {
+			add(prefix+".level", fmt.Sprintf("level %d out of range [1, 200]", m.Level))
+		}
+		if m.HP <= 0 {
+			add(prefix+".hp", fmt.Sprintf("hp must be > 0, got %d", m.HP))
+		}
+		if m.AP <= 0 {
+			add(prefix+".ap", fmt.Sprintf("ap must be > 0, got %d", m.AP))
+		}
+		if m.MP < 0 {
+			add(prefix+".mp", fmt.Sprintf("mp must be >= 0, got %d", m.MP))
+		}
+		for _, elem := range requiredElements {
+			if _, ok := m.Resistances[elem]; !ok {
+				add(prefix+".resistances", fmt.Sprintf("missing elemental resistance %q", elem))
+			}
+		}
+		for j, d := range m.Drops {
+			dropPrefix := fmt.Sprintf("%s.drops[%d]", prefix, j)
+			if d.ItemID <= 0 {
+				add(dropPrefix+".item_id", fmt.Sprintf("must be positive, got %d", d.ItemID))
+			} else if _, ok := itemByID[d.ItemID]; !ok {
+				add(dropPrefix+".item_id", fmt.Sprintf("references unknown item id %d", d.ItemID))
+			}
+			if strings.TrimSpace(d.ItemName) == "" {
+				add(dropPrefix+".item_name", "drop item_name cannot be empty")
+			}
+			if d.BaseRate <= 0 || d.BaseRate > 1.0 {
+				add(dropPrefix+".base_rate", fmt.Sprintf("base_rate %v out of range (0, 1]", d.BaseRate))
+			}
+			if d.PPThreshold < 0 {
+				add(dropPrefix+".pp_threshold", fmt.Sprintf("pp_threshold must be >= 0, got %d", d.PPThreshold))
+			}
+			checkTextForPC(dropPrefix, d.ItemName, add)
+		}
+		checkTextForPC(prefix, m.Name+" "+m.Zone+" "+strings.Join(m.SubAreas, " ")+" "+m.Notes, add)
 	}
 
 	for i, ms := range gd.Milestones {

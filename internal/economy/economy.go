@@ -82,18 +82,6 @@ type PriceCheckItem struct {
 	Priority      bool     `json:"priority"`
 }
 
-// FarmSpotRank ranks a farming zone for a given character profile.
-type FarmSpotRank struct {
-	ZoneID      string   `json:"zone_id"`
-	ZoneName    string   `json:"zone_name"`
-	LevelRange  string   `json:"level_range"`
-	KamasPerHr  int64    `json:"kamas_per_hr"`
-	XPPerHr     int64    `json:"xp_per_hr"`
-	KeyDrops    []string `json:"key_drops"`
-	Recommended string   `json:"recommended"`
-	InBracket   bool     `json:"in_bracket"`
-}
-
 // Service provides shared-server HDV price book, craft profitability, and farm ROI calculations.
 type Service struct {
 	store *store.Store
@@ -454,42 +442,6 @@ func (s *Service) BuildPriceCheckChecklist(p store.Profile, gd *data.GameData) (
 		return out[i].ItemName < out[j].ItemName
 	})
 	return out, nil
-}
-
-// RankFarmSpots estimates kamas/hr and xp/hr for each zone adjusted for profile level, Bonus Pack, and wisdom/prospection.
-func RankFarmSpots(p store.Profile, gd *data.GameData) []FarmSpotRank {
-	if gd == nil {
-		return []FarmSpotRank{}
-	}
-	xpMult := 1.0 + float64(p.Wisdom)/200.0
-	kamasMult := 1.0 + float64(max(0, p.Prospection-100))/300.0
-	if p.BonusPack {
-		xpMult *= 1.5
-		kamasMult *= 1.25
-	}
-
-	out := make([]FarmSpotRank, 0, len(gd.Zones))
-	for _, z := range gd.Zones {
-		inBracket := p.Level >= z.MinLevel && p.Level <= z.MaxLevel
-		out = append(out, FarmSpotRank{
-			ZoneID:      z.ID,
-			ZoneName:    z.Name,
-			LevelRange:  formatLevelRange(z.MinLevel, z.MaxLevel),
-			KamasPerHr:  int64(math.Round(float64(z.BaseKamasHr) * kamasMult)),
-			XPPerHr:     int64(math.Round(float64(z.BaseXPHr) * xpMult)),
-			KeyDrops:    z.KeyDrops,
-			Recommended: z.Recommended,
-			InBracket:   inBracket,
-		})
-	}
-
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].InBracket != out[j].InBracket {
-			return out[i].InBracket
-		}
-		return out[i].KamasPerHr > out[j].KamasPerHr
-	})
-	return out
 }
 
 func formatLevelRange(minLvl, maxLvl int) string {

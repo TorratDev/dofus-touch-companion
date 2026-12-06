@@ -94,7 +94,7 @@ func run(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		return runFarm(subArgs, st, profSvc, loaded, out)
+		return runFarm(subArgs, st, profSvc, econSvc, loaded, out)
 	case "plan":
 		loaded, err := loadData()
 		if err != nil {
@@ -119,7 +119,7 @@ Commands:
   price set <item> <kamas>              Record HDV price on active server
   price list                            Show server price book
   craft [-qty N] [-checklist]           Analyze lot-mix Craft ROI & shopping lists
-  farm [list|log]                       Rank farming spots or log a session
+  farm [list|log|sessions]            Rank Farm ROI spots or log/list sessions
   plan [check <milestone> <task>]       Show progression milestone & tasks
   vision status                         Check Ollama / cloud vision readiness
   data [info|update|validate|enrich]    Manage offline Dofus Touch data`)
@@ -196,7 +196,7 @@ func runData(args []string, dataPath string, out io.Writer) error {
 		fs := flag.NewFlagSet("data enrich", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
 		from := fs.String("from", "encyclopedia", "enrichment source (encyclopedia)")
-		only := fs.String("only", "image_url", "field to enrich: image_url | stats | set_name")
+		only := fs.String("only", "image_url", "field to enrich: image_url | stats | set_name | drops")
 		cacheDir := fs.String("cache", importer.DefaultCacheDir, "disk cache directory")
 		limit := fs.Int("limit", 0, "max uncached items to fetch (0 = all)")
 		refresh := fs.Bool("refresh", false, "bypass disk cache")
@@ -501,7 +501,7 @@ func runVision(args []string, profSvc *profile.Service, out io.Writer) error {
 	return nil
 }
 
-func runFarm(args []string, st *store.Store, profSvc *profile.Service, gd *data.GameData, out io.Writer) error {
+func runFarm(args []string, st *store.Store, profSvc *profile.Service, econSvc *economy.Service, gd *data.GameData, out io.Writer) error {
 	active, err := profSvc.Active()
 	if err != nil {
 		return err
@@ -509,40 +509,126 @@ func runFarm(args []string, st *store.Store, profSvc *profile.Service, gd *data.
 	if len(args) > 0 && args[0] == "log" {
 		fs := flag.NewFlagSet("farm log", flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
-		zone := fs.String("zone", "", "zone name")
-		mins := fs.Int("min", 30, "duration in minutes")
+		zone := fs.String("zone", "", "zone name or id")
+		mins := fs.Int("min", 0, "duration in minutes")
+		secs := fs.Int("sec", 0, "duration in seconds")
+		fights := fs.Int("fights", 0, "fights completed")
 		kamas := fs.Int64("kamas", 0, "kamas earned")
 		xp := fs.Int64("xp", 0, "xp earned")
+		notes := fs.String("notes", "", "session notes")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
 		if *zone == "" {
-			return fmt.Errorf("usage: dofus farm log -zone <name> -min <m> -kamas <k> -xp <x>")
+			return fmt.Errorf("usage: dofus farm log -zone <name> [-min <m>] [-sec <s>] [-fights <n>] [-kamas <k>] [-xp <x>]")
+		}
+		durSec := *secs
+		if durSec <= 0 && *mins > 0 {
+			durSec = *mins * 60
+		}
+		if durSec <= 0 {
+			durSec = 30 * 60
+		}
+		zoneID := strings.ToLower(strings.ReplaceAll(*zone, " ", "-"))
+		zoneName := *zone
+		if gd != nil {
+			if z, ok := gd.FindZone(*zone); ok {
+				zoneID = z.ID
+				zoneName = z.Name
+			}
 		}
 		fsRec, err := st.AddFarmSession(store.FarmSession{
 			ProfileID:   active.ID,
-			ZoneID:      strings.ToLower(strings.ReplaceAll(*zone, " ", "-")),
-			ZoneName:    *zone,
+			ZoneID:      zoneID,
+			ZoneName:    zoneName,
 			DurationMin: *mins,
+			DurationSec: durSec,
+			FightsDone:  *fights,
 			KamasEarned: *kamas,
 			XPEarned:    *xp,
+			Notes:       *notes,
 		})
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "Logged %s (%d min, %d kamas, %d XP)\n", fsRec.ZoneName, fsRec.DurationMin, fsRec.KamasEarned, fsRec.XPEarned)
+		if fsRec.FightsDone > 0 && fsRec.DurationSec > 0 {
+			fph := float64(fsRec.FightsDone) / (float64(fsRec.DurationSec) / 3600.0)
+			fmt.Fprintf(out, "Logged %s (%ds, %d fights = %.1f fights/hr, %d kamas, %d XP)\n",
+				fsRec.ZoneName, fsRec.DurationSec, fsRec.FightsDone, fph, fsRec.KamasEarned, fsRec.XPEarned)
+		} else {
+			fmt.Fprintf(out, "Logged %s (%d min, %d kamas, %d XP)\n", fsRec.ZoneName, fsRec.DurationMin, fsRec.KamasEarned, fsRec.XPEarned)
+		}
 		return nil
 	}
 
-	spots := economy.RankFarmSpots(active, gd)
+	if len(args) > 0 && args[0] == "sessions" {
+		sessions, err := st.ListFarmSessions(active.ID)
+		if err != nil {
+			return err
+		}
+		if len(sessions) == 0 {
+			fmt.Fprintln(out, "No farm sessions recorded yet.")
+			return nil
+		}
+		tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(tw, "ZONE\tDURATION\tFIGHTS\tFIGHTS/HR\tKAMAS\tXP\tRECORDED")
+		for _, ss := range sessions {
+			fph := "-"
+			if ss.FightsDone > 0 && ss.DurationSec > 0 {
+				fph = fmt.Sprintf("%.1f", float64(ss.FightsDone)/(float64(ss.DurationSec)/3600.0))
+			}
+			fmt.Fprintf(tw, "%s\t%ds\t%d\t%s\t%d\t%d\t%s\n", ss.ZoneName, ss.DurationSec, ss.FightsDone, fph, ss.KamasEarned, ss.XPEarned, ss.RecordedAt)
+		}
+		return tw.Flush()
+	}
+
+	listArgs := args
+	if len(args) > 0 && args[0] == "list" {
+		listArgs = args[1:]
+	}
+	fs := flag.NewFlagSet("farm", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	zoneFilter := fs.String("zone", "", "show drop breakdown for a specific zone")
+	if err := fs.Parse(listArgs); err != nil {
+		return err
+	}
+
+	spots, err := econSvc.RankFarmSpots(active, gd)
+	if err != nil {
+		return err
+	}
+
+	if *zoneFilter != "" {
+		q := strings.ToLower(strings.TrimSpace(*zoneFilter))
+		for _, s := range spots {
+			if strings.ToLower(s.ZoneID) == q || strings.ToLower(s.ZoneName) == q {
+				fmt.Fprintf(out, "%s (%s) — %.1f kamas/fight × %.1f fights/hr (%s) = %d kamas/hr | %d XP/hr [source=%s, bonus_pack=%v]\n",
+					s.ZoneName, s.LevelRange, s.ExpectedKamasPerFight, s.FightsPerHr, s.SpeedSource, s.KamasPerHr, s.XPPerHr, s.PriceSource, s.BonusPackApplied)
+				tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+				fmt.Fprintln(tw, "MONSTER\tDROP\tBASE%\tEFF%\tHDV UNIT\tEXPECTED/KILL")
+				for _, d := range s.Drops {
+					priceStr := fmt.Sprintf("%d", d.UnitPrice)
+					if d.MissingPrice {
+						priceStr = "missing"
+					}
+					fmt.Fprintf(tw, "%s\t%s\t%.1f%%\t%.1f%%\t%s\t%.1f\n",
+						d.MonsterName, d.ItemName, d.BaseRate*100, d.EffectiveRate*100, priceStr, d.ExpectedKamas)
+				}
+				return tw.Flush()
+			}
+		}
+		return fmt.Errorf("zone %q not found", *zoneFilter)
+	}
+
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	fmt.Fprintln(tw, "MATCH\tZONE\tLEVELS\tKAMAS/HR\tXP/HR\tNOTES")
+	fmt.Fprintln(tw, "MATCH\tZONE\tLEVELS\tKAMAS/FIGHT\tFIGHTS/HR\tKAMAS/HR\tXP/HR\tSOURCE")
 	for _, s := range spots {
 		mark := ""
 		if s.InBracket {
 			mark = "*"
 		}
-		fmt.Fprintf(tw, "%s\t%s\t%s\t%d\t%d\t%s\n", mark, s.ZoneName, s.LevelRange, s.KamasPerHr, s.XPPerHr, s.Recommended)
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%.1f\t%.1f\t%d\t%d\t%s/%s\n",
+			mark, s.ZoneName, s.LevelRange, s.ExpectedKamasPerFight, s.FightsPerHr, s.KamasPerHr, s.XPPerHr, s.PriceSource, s.SpeedSource)
 	}
 	return tw.Flush()
 }

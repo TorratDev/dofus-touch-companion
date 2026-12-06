@@ -2,7 +2,7 @@
   "game": "dofus-touch",
   "game_version": "3.14.3",
   "source": "touch-seed-offline",
-  "imported_at": "2026-12-06T15:59:18Z",
+  "imported_at": "2026-12-06T16:12:35Z",
   "locale": "en",
   "schema_version": 1,
   "items": [
@@ -167,6 +167,72 @@
       "name": "Moowolf Leather",
       "type": "resource",
       "level": 140
+    },
+    {
+      "id": 303,
+      "name": "Tofu Egg",
+      "type": "resource",
+      "level": 12
+    },
+    {
+      "id": 386,
+      "name": "Gobball Saliva",
+      "type": "resource",
+      "level": 15
+    },
+    {
+      "id": 1450,
+      "name": "Wabbit Hair",
+      "type": "resource",
+      "level": 55
+    },
+    {
+      "id": 1451,
+      "name": "Wabbit Tooth",
+      "type": "resource",
+      "level": 60
+    },
+    {
+      "id": 361,
+      "name": "Cawwot",
+      "type": "resource",
+      "level": 45
+    },
+    {
+      "id": 2630,
+      "name": "Kanniball Mask",
+      "type": "resource",
+      "level": 95
+    },
+    {
+      "id": 2631,
+      "name": "Kokoko Nut",
+      "type": "resource",
+      "level": 85
+    },
+    {
+      "id": 2632,
+      "name": "Moon Hair",
+      "type": "resource",
+      "level": 110
+    },
+    {
+      "id": 8760,
+      "name": "Zoth Cloth",
+      "type": "resource",
+      "level": 155
+    },
+    {
+      "id": 8761,
+      "name": "Coralator Claw",
+      "type": "resource",
+      "level": 145
+    },
+    {
+      "id": 8762,
+      "name": "Otomai Bark",
+      "type": "resource",
+      "level": 150
     },
     {
       "id": 2414,
@@ -759,11 +825,264 @@
   ],
   "monsters": [
     {
+      "id": 201,
+      "name": "Incarnam Gobball",
+      "level": 8,
+      "is_boss": false,
+      "zone": "Incarnam Fields",
+      "zone_id": "incarnam-fields",
+      "sub_areas": [
+        "Incarnam Pastures",
+        "Incarnam Fields"
+      ],
+      "hp": 90,
+      "ap": 5,
+      "mp": 3,
+      "resistances": {
+        "air": 0,
+        "earth": 10,
+        "fire": -10,
+        "neutral": 0,
+        "water": 0
+      },
+      "drops": [
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "base_rate": 0.45,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 385,
+          "item_name": "Gobball Horn",
+          "base_rate": 0.25,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Starter melee mob in Incarnam Pastures; weak to Fire."
+    },
+    {
+      "id": 202,
+      "name": "Incarnam Tofu",
+      "level": 6,
+      "is_boss": false,
+      "zone": "Incarnam Fields",
+      "zone_id": "incarnam-fields",
+      "sub_areas": [
+        "Incarnam Fields",
+        "Incarnam Forest"
+      ],
+      "hp": 65,
+      "ap": 5,
+      "mp": 4,
+      "resistances": {
+        "air": 15,
+        "earth": -10,
+        "fire": 0,
+        "neutral": 0,
+        "water": 5
+      },
+      "drops": [
+        {
+          "item_id": 301,
+          "item_name": "Tofu Feather",
+          "base_rate": 0.5,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 302,
+          "item_name": "Tofu Beak",
+          "base_rate": 0.2,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "High mobility starter mob; weak to Earth."
+    },
+    {
+      "id": 203,
+      "name": "Young Wild Boar",
+      "level": 14,
+      "is_boss": false,
+      "zone": "Incarnam Fields",
+      "zone_id": "incarnam-fields",
+      "sub_areas": [
+        "Incarnam Forest",
+        "Incarnam Cemetery"
+      ],
+      "hp": 140,
+      "ap": 6,
+      "mp": 3,
+      "resistances": {
+        "air": 0,
+        "earth": 10,
+        "fire": 0,
+        "neutral": 5,
+        "water": -5
+      },
+      "drops": [
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "base_rate": 0.18,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        },
+        {
+          "item_id": 442,
+          "item_name": "Ash Wood",
+          "base_rate": 0.3,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        }
+      ],
+      "notes": "Pushes targets back on hit; keep distance from walls."
+    },
+    {
+      "id": 204,
+      "name": "Gobball",
+      "level": 22,
+      "is_boss": false,
+      "zone": "Tainela / Gobball Corner",
+      "zone_id": "gobball-corner",
+      "sub_areas": [
+        "Tainela",
+        "Gobball Corner"
+      ],
+      "hp": 210,
+      "ap": 6,
+      "mp": 3,
+      "resistances": {
+        "air": 0,
+        "earth": 15,
+        "fire": -10,
+        "neutral": 5,
+        "water": 0
+      },
+      "drops": [
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "base_rate": 0.55,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 385,
+          "item_name": "Gobball Horn",
+          "base_rate": 0.35,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "base_rate": 0.22,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Core early farming mob for Gobball Set recipes."
+    },
+    {
+      "id": 205,
+      "name": "Gobball War Chief",
+      "level": 32,
+      "is_boss": false,
+      "zone": "Tainela / Gobball Corner",
+      "zone_id": "gobball-corner",
+      "sub_areas": [
+        "Tainela",
+        "Gobball Corner"
+      ],
+      "hp": 380,
+      "ap": 7,
+      "mp": 4,
+      "resistances": {
+        "air": 0,
+        "earth": 20,
+        "fire": -10,
+        "neutral": 10,
+        "water": 5
+      },
+      "drops": [
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "base_rate": 0.6,
+          "pp_threshold": 100,
+          "max_per_fight": 3
+        },
+        {
+          "item_id": 887,
+          "item_name": "Gobball Leather",
+          "base_rate": 0.32,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 386,
+          "item_name": "Gobball Saliva",
+          "base_rate": 0.25,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Buffs nearby Gobballs' damage; focus down early."
+    },
+    {
+      "id": 206,
+      "name": "Black Gobbly",
+      "level": 26,
+      "is_boss": false,
+      "zone": "Tainela / Gobball Corner",
+      "zone_id": "gobball-corner",
+      "sub_areas": [
+        "Tainela",
+        "Gobball Corner"
+      ],
+      "hp": 260,
+      "ap": 6,
+      "mp": 4,
+      "resistances": {
+        "air": 5,
+        "earth": 10,
+        "fire": -5,
+        "neutral": 0,
+        "water": 5
+      },
+      "drops": [
+        {
+          "item_id": 384,
+          "item_name": "Gobball Wool",
+          "base_rate": 0.48,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 303,
+          "item_name": "Tofu Egg",
+          "base_rate": 0.14,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Fast-moving Gobbly; pairs well with AoE Fire spells."
+    },
+    {
       "id": 101,
       "name": "Royal Gobball",
       "level": 40,
       "is_boss": true,
       "zone": "Gobball Dungeon",
+      "zone_id": "gobball-corner",
+      "sub_areas": [
+        "Gobball Dungeon",
+        "Tainela"
+      ],
       "hp": 950,
       "ap": 8,
       "mp": 4,
@@ -774,7 +1093,140 @@
         "neutral": 10,
         "water": 0
       },
+      "drops": [
+        {
+          "item_id": 2411,
+          "item_name": "Royal Gobball Wool",
+          "base_rate": 0.45,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        },
+        {
+          "item_id": 2412,
+          "item_name": "Royal Gobball Leather",
+          "base_rate": 0.35,
+          "pp_threshold": 120,
+          "max_per_fight": 1
+        }
+      ],
       "notes": "Hits hard in melee; keep MP reduction or pushback ready. Weak to Fire."
+    },
+    {
+      "id": 207,
+      "name": "Wabbit",
+      "level": 58,
+      "is_boss": false,
+      "zone": "Wabbit Island",
+      "zone_id": "wabbit-island",
+      "sub_areas": [
+        "Wabbit Island",
+        "Wabbit Tunnels"
+      ],
+      "hp": 560,
+      "ap": 7,
+      "mp": 4,
+      "resistances": {
+        "air": 10,
+        "earth": 5,
+        "fire": 10,
+        "neutral": 5,
+        "water": -5
+      },
+      "drops": [
+        {
+          "item_id": 1450,
+          "item_name": "Wabbit Hair",
+          "base_rate": 0.42,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 361,
+          "item_name": "Cawwot",
+          "base_rate": 0.35,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        }
+      ],
+      "notes": "Standard Wabbit mob; drops Cawwots and Wabbit Hair."
+    },
+    {
+      "id": 208,
+      "name": "Black Wabbit",
+      "level": 66,
+      "is_boss": false,
+      "zone": "Wabbit Island",
+      "zone_id": "wabbit-island",
+      "sub_areas": [
+        "Wabbit Island",
+        "Wa Wabbit's Courtyard"
+      ],
+      "hp": 740,
+      "ap": 8,
+      "mp": 4,
+      "resistances": {
+        "air": 10,
+        "earth": 10,
+        "fire": 5,
+        "neutral": 10,
+        "water": -10
+      },
+      "drops": [
+        {
+          "item_id": 1450,
+          "item_name": "Wabbit Hair",
+          "base_rate": 0.5,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 1451,
+          "item_name": "Wabbit Tooth",
+          "base_rate": 0.28,
+          "pp_threshold": 110,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Summons Cawwots that block line of sight; weak to Water."
+    },
+    {
+      "id": 209,
+      "name": "Tiwabbit",
+      "level": 52,
+      "is_boss": false,
+      "zone": "Wabbit Island",
+      "zone_id": "wabbit-island",
+      "sub_areas": [
+        "Wabbit Island",
+        "Wabbit Tunnels"
+      ],
+      "hp": 450,
+      "ap": 7,
+      "mp": 4,
+      "resistances": {
+        "air": 5,
+        "earth": 0,
+        "fire": 15,
+        "neutral": 0,
+        "water": -5
+      },
+      "drops": [
+        {
+          "item_id": 361,
+          "item_name": "Cawwot",
+          "base_rate": 0.45,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 1451,
+          "item_name": "Wabbit Tooth",
+          "base_rate": 0.18,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Low HP ranged harasser; easy to burst down first."
     },
     {
       "id": 102,
@@ -782,6 +1234,11 @@
       "level": 50,
       "is_boss": true,
       "zone": "Tofu House",
+      "zone_id": "wabbit-island",
+      "sub_areas": [
+        "Tofu House",
+        "Astrub Meadow"
+      ],
       "hp": 1200,
       "ap": 8,
       "mp": 6,
@@ -792,6 +1249,22 @@
         "neutral": 0,
         "water": 10
       },
+      "drops": [
+        {
+          "item_id": 301,
+          "item_name": "Tofu Feather",
+          "base_rate": 0.8,
+          "pp_threshold": 100,
+          "max_per_fight": 3
+        },
+        {
+          "item_id": 303,
+          "item_name": "Tofu Egg",
+          "base_rate": 0.35,
+          "pp_threshold": 120,
+          "max_per_fight": 1
+        }
+      ],
       "notes": "Summons Tofus and kites with high MP. Pin it in a corner early."
     },
     {
@@ -800,6 +1273,11 @@
       "level": 80,
       "is_boss": true,
       "zone": "Wa Wabbit's Castle",
+      "zone_id": "wabbit-island",
+      "sub_areas": [
+        "Wa Wabbit's Castle",
+        "Wabbit Island"
+      ],
       "hp": 2200,
       "ap": 9,
       "mp": 4,
@@ -810,7 +1288,101 @@
         "neutral": 15,
         "water": 10
       },
+      "drops": [
+        {
+          "item_id": 1451,
+          "item_name": "Wabbit Tooth",
+          "base_rate": 0.55,
+          "pp_threshold": 120,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 361,
+          "item_name": "Cawwot",
+          "base_rate": 0.7,
+          "pp_threshold": 100,
+          "max_per_fight": 3
+        }
+      ],
       "notes": "Watch glyph placement and summon rotation; clear Cawottes when blocking LoS."
+    },
+    {
+      "id": 210,
+      "name": "Kanniball Thierry",
+      "level": 112,
+      "is_boss": false,
+      "zone": "Moon Island",
+      "zone_id": "moon-island",
+      "sub_areas": [
+        "Kanniball Village",
+        "Moon Jungle"
+      ],
+      "hp": 1550,
+      "ap": 9,
+      "mp": 4,
+      "resistances": {
+        "air": 5,
+        "earth": 15,
+        "fire": -10,
+        "neutral": 10,
+        "water": 15
+      },
+      "drops": [
+        {
+          "item_id": 2630,
+          "item_name": "Kanniball Mask",
+          "base_rate": 0.28,
+          "pp_threshold": 120,
+          "max_per_fight": 1
+        },
+        {
+          "item_id": 2632,
+          "item_name": "Moon Hair",
+          "base_rate": 0.35,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        }
+      ],
+      "notes": "Applies poison and heals allies; weak to Fire."
+    },
+    {
+      "id": 211,
+      "name": "Kokoko",
+      "level": 104,
+      "is_boss": false,
+      "zone": "Moon Island",
+      "zone_id": "moon-island",
+      "sub_areas": [
+        "Moon Beach",
+        "Moon Jungle"
+      ],
+      "hp": 1320,
+      "ap": 8,
+      "mp": 4,
+      "resistances": {
+        "air": 10,
+        "earth": 20,
+        "fire": -5,
+        "neutral": 5,
+        "water": 10
+      },
+      "drops": [
+        {
+          "item_id": 2631,
+          "item_name": "Kokoko Nut",
+          "base_rate": 0.45,
+          "pp_threshold": 100,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 2632,
+          "item_name": "Moon Hair",
+          "base_rate": 0.22,
+          "pp_threshold": 100,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Drops Kokoko Nuts frequently; weak to Fire."
     },
     {
       "id": 104,
@@ -818,6 +1390,11 @@
       "level": 110,
       "is_boss": true,
       "zone": "Treechnid Dungeon",
+      "zone_id": "moon-island",
+      "sub_areas": [
+        "Treechnid Dungeon",
+        "Dark Treechnid Forest"
+      ],
       "hp": 3400,
       "ap": 10,
       "mp": 4,
@@ -828,7 +1405,101 @@
         "neutral": 15,
         "water": 10
       },
+      "drops": [
+        {
+          "item_id": 7020,
+          "item_name": "Ancestral Treechnid Bark",
+          "base_rate": 0.5,
+          "pp_threshold": 120,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 7021,
+          "item_name": "Ancestral Treechnid Amber",
+          "base_rate": 0.3,
+          "pp_threshold": 140,
+          "max_per_fight": 1
+        }
+      ],
       "notes": "Summons Abraknyds and heals; focus fire damage and control summons."
+    },
+    {
+      "id": 212,
+      "name": "Zoth Warrior",
+      "level": 162,
+      "is_boss": false,
+      "zone": "Otomai Island (Jungle \u0026 Zoth)",
+      "zone_id": "otomai-jungle",
+      "sub_areas": [
+        "Zoth Village",
+        "Dark Jungle"
+      ],
+      "hp": 2750,
+      "ap": 10,
+      "mp": 5,
+      "resistances": {
+        "air": 15,
+        "earth": 20,
+        "fire": 10,
+        "neutral": 15,
+        "water": -10
+      },
+      "drops": [
+        {
+          "item_id": 8760,
+          "item_name": "Zoth Cloth",
+          "base_rate": 0.36,
+          "pp_threshold": 130,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 8762,
+          "item_name": "Otomai Bark",
+          "base_rate": 0.25,
+          "pp_threshold": 120,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Hits hard in close combat and buffs power; weak to Water."
+    },
+    {
+      "id": 213,
+      "name": "Coralator",
+      "level": 154,
+      "is_boss": false,
+      "zone": "Otomai Island (Jungle \u0026 Zoth)",
+      "zone_id": "otomai-jungle",
+      "sub_areas": [
+        "Coral Beach",
+        "Dark Jungle"
+      ],
+      "hp": 2400,
+      "ap": 9,
+      "mp": 4,
+      "resistances": {
+        "air": -10,
+        "earth": 15,
+        "fire": 20,
+        "neutral": 10,
+        "water": 20
+      },
+      "drops": [
+        {
+          "item_id": 8761,
+          "item_name": "Coralator Claw",
+          "base_rate": 0.38,
+          "pp_threshold": 120,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 8762,
+          "item_name": "Otomai Bark",
+          "base_rate": 0.28,
+          "pp_threshold": 120,
+          "max_per_fight": 1
+        }
+      ],
+      "notes": "Reflects melee damage; use ranged Air attacks."
     },
     {
       "id": 105,
@@ -836,6 +1507,11 @@
       "level": 140,
       "is_boss": true,
       "zone": "Canidae Dungeon",
+      "zone_id": "otomai-jungle",
+      "sub_areas": [
+        "Canidae Dungeon",
+        "Canidae Forest"
+      ],
       "hp": 4800,
       "ap": 11,
       "mp": 5,
@@ -846,6 +1522,22 @@
         "neutral": 20,
         "water": -10
       },
+      "drops": [
+        {
+          "item_id": 8250,
+          "item_name": "Moowolf Wool",
+          "base_rate": 0.5,
+          "pp_threshold": 140,
+          "max_per_fight": 2
+        },
+        {
+          "item_id": 8251,
+          "item_name": "Moowolf Leather",
+          "base_rate": 0.35,
+          "pp_threshold": 150,
+          "max_per_fight": 1
+        }
+      ],
       "notes": "High melee burst and AP drain; stay out of linear charge range."
     }
   ],
@@ -853,65 +1545,106 @@
     {
       "id": "incarnam-fields",
       "name": "Incarnam Fields",
+      "sub_areas": [
+        "Incarnam Pastures",
+        "Incarnam Fields",
+        "Incarnam Forest"
+      ],
       "min_level": 1,
       "max_level": 20,
       "base_kamas_hr": 12000,
       "base_xp_hr": 45000,
+      "avg_group_size": 2,
+      "default_fights_per_hr": 28,
       "key_drops": [
         "Gobball Wool",
-        "Tofu Feather"
+        "Tofu Feather",
+        "Gobball Horn"
       ],
       "recommended": "Solo / starter quests"
     },
     {
       "id": "gobball-corner",
       "name": "Tainela / Gobball Corner",
+      "sub_areas": [
+        "Tainela",
+        "Gobball Corner",
+        "Gobball Dungeon"
+      ],
       "min_level": 20,
       "max_level": 50,
       "base_kamas_hr": 32000,
       "base_xp_hr": 120000,
+      "avg_group_size": 2.5,
+      "default_fights_per_hr": 24,
       "key_drops": [
         "Gobball Wool",
         "Gobball Horn",
-        "Gobball Leather"
+        "Gobball Leather",
+        "Gobball Saliva"
       ],
       "recommended": "Fast resource farming \u0026 Gobball Set"
     },
     {
       "id": "wabbit-island",
       "name": "Wabbit Island",
+      "sub_areas": [
+        "Wabbit Island",
+        "Wabbit Tunnels",
+        "Wa Wabbit's Castle"
+      ],
       "min_level": 50,
       "max_level": 100,
       "base_kamas_hr": 65000,
       "base_xp_hr": 340000,
+      "avg_group_size": 2.5,
+      "default_fights_per_hr": 20,
       "key_drops": [
-        "Cawwot Dofus quest mats"
+        "Wabbit Hair",
+        "Wabbit Tooth",
+        "Cawwot"
       ],
       "recommended": "XP + Cawwot Dofus progression"
     },
     {
       "id": "moon-island",
       "name": "Moon Island",
+      "sub_areas": [
+        "Moon Beach",
+        "Moon Jungle",
+        "Kanniball Village"
+      ],
       "min_level": 100,
       "max_level": 150,
       "base_kamas_hr": 115000,
       "base_xp_hr": 720000,
+      "avg_group_size": 2.5,
+      "default_fights_per_hr": 16,
       "key_drops": [
-        "Kanniball resources",
-        "Moon drops"
+        "Kanniball Mask",
+        "Kokoko Nut",
+        "Moon Hair"
       ],
       "recommended": "Group or strong solo element build"
     },
     {
       "id": "otomai-jungle",
       "name": "Otomai Island (Jungle \u0026 Zoth)",
+      "sub_areas": [
+        "Coral Beach",
+        "Dark Jungle",
+        "Zoth Village"
+      ],
       "min_level": 150,
       "max_level": 200,
       "base_kamas_hr": 190000,
       "base_xp_hr": 1450000,
+      "avg_group_size": 2.5,
+      "default_fights_per_hr": 14,
       "key_drops": [
-        "Zoth resources",
-        "Otomai quest drops"
+        "Zoth Cloth",
+        "Coralator Claw",
+        "Otomai Bark"
       ],
       "recommended": "High-level XP \u0026 kamas grind"
     }
