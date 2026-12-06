@@ -98,6 +98,14 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 `,
 	},
+	{
+		version: 2,
+		name:    "farm_sessions_fights_and_duration_sec",
+		sql: `
+ALTER TABLE farm_sessions ADD COLUMN duration_sec INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE farm_sessions ADD COLUMN fights_done INTEGER NOT NULL DEFAULT 0;
+`,
+	},
 }
 
 func migrate(db *sql.DB) error {

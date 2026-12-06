@@ -85,13 +85,15 @@ func TestStoreMigrationsAndMultiCharacterProfiles(t *testing.T) {
 		ZoneID:      "gobball-corner",
 		ZoneName:    "Gobball Corner",
 		DurationMin: 30,
+		DurationSec: 1800,
+		FightsDone:  15,
 		KamasEarned: 18000,
 		XPEarned:    65000,
 	}); err != nil {
 		t.Fatalf("AddFarmSession: %v", err)
 	}
 	sessions, err := s.ListFarmSessions(p2.ID)
-	if err != nil || len(sessions) != 1 {
+	if err != nil || len(sessions) != 1 || sessions[0].DurationSec != 1800 || sessions[0].FightsDone != 15 {
 		t.Fatalf("ListFarmSessions = %+v, err=%v", sessions, err)
 	}
 

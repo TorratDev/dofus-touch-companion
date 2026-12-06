@@ -73,6 +73,15 @@ type Recipe struct {
 	Ingredients []RecipeIngredient `json:"ingredients"`
 }
 
+// MonsterDrop represents a single resource/equipment drop on a monster's loot table.
+type MonsterDrop struct {
+	ItemID      int     `json:"item_id"`
+	ItemName    string  `json:"item_name"`
+	BaseRate    float64 `json:"base_rate"`               // probability at 100 PP in (0, 1], e.g. 0.45 for 45%
+	PPThreshold int     `json:"pp_threshold,omitempty"`  // minimum prospection required (default 100 if 0)
+	MaxPerFight int     `json:"max_per_fight,omitempty"` // optional cap per monster kill
+}
+
 // Monster represents a Dofus Touch monster or dungeon boss.
 type Monster struct {
 	ID          int            `json:"id"`
@@ -80,23 +89,29 @@ type Monster struct {
 	Level       int            `json:"level"`
 	IsBoss      bool           `json:"is_boss"`
 	Zone        string         `json:"zone"`
+	ZoneID      string         `json:"zone_id,omitempty"`
+	SubAreas    []string       `json:"sub_areas,omitempty"`
 	HP          int            `json:"hp"`
 	AP          int            `json:"ap"`
 	MP          int            `json:"mp"`
 	Resistances map[string]int `json:"resistances,omitempty"`
+	Drops       []MonsterDrop  `json:"drops,omitempty"`
 	Notes       string         `json:"notes,omitempty"`
 }
 
 // Zone represents a farming spot with baseline kamas and XP per hour.
 type Zone struct {
-	ID           string   `json:"id"`
-	Name         string   `json:"name"`
-	MinLevel     int      `json:"min_level"`
-	MaxLevel     int      `json:"max_level"`
-	BaseKamasHr  int      `json:"base_kamas_hr"`
-	BaseXPHr     int      `json:"base_xp_hr"`
-	KeyDrops     []string `json:"key_drops,omitempty"`
-	Recommended  string   `json:"recommended,omitempty"`
+	ID                 string   `json:"id"`
+	Name               string   `json:"name"`
+	SubAreas           []string `json:"sub_areas,omitempty"`
+	MinLevel           int      `json:"min_level"`
+	MaxLevel           int      `json:"max_level"`
+	BaseKamasHr        int      `json:"base_kamas_hr"`
+	BaseXPHr           int      `json:"base_xp_hr"`
+	AvgGroupSize       float64  `json:"avg_group_size,omitempty"`
+	DefaultFightsPerHr float64  `json:"default_fights_per_hr,omitempty"`
+	KeyDrops           []string `json:"key_drops,omitempty"`
+	Recommended        string   `json:"recommended,omitempty"`
 }
 
 // MilestoneTask is an actionable step inside a progression milestone.
@@ -168,6 +183,20 @@ func (g *GameData) FindRecipe(query string) (Recipe, bool) {
 		}
 	}
 	return Recipe{}, false
+}
+
+// FindZone looks up a zone by case-insensitive ID or Name.
+func (g *GameData) FindZone(query string) (Zone, bool) {
+	q := strings.TrimSpace(strings.ToLower(query))
+	if q == "" {
+		return Zone{}, false
+	}
+	for _, z := range g.Zones {
+		if strings.ToLower(z.ID) == q || strings.ToLower(z.Name) == q {
+			return z, true
+		}
+	}
+	return Zone{}, false
 }
 
 // Save atomically writes GameData as formatted JSON to path.

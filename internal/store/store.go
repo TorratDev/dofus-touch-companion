@@ -64,6 +64,8 @@ type FarmSession struct {
 	ZoneID      string `json:"zone_id"`
 	ZoneName    string `json:"zone_name"`
 	DurationMin int    `json:"duration_min"`
+	DurationSec int    `json:"duration_sec"`
+	FightsDone  int    `json:"fights_done"`
 	KamasEarned int64  `json:"kamas_earned"`
 	XPEarned    int64  `json:"xp_earned"`
 	Notes       string `json:"notes"`
@@ -433,13 +435,19 @@ func (s *Store) AddFarmSession(fs FarmSession) (FarmSession, error) {
 	if fs.ProfileID <= 0 {
 		return FarmSession{}, errors.New("profile_id is required")
 	}
+	if fs.DurationSec <= 0 && fs.DurationMin > 0 {
+		fs.DurationSec = fs.DurationMin * 60
+	}
+	if fs.DurationMin <= 0 && fs.DurationSec > 0 {
+		fs.DurationMin = max(1, (fs.DurationSec+30)/60)
+	}
 	if fs.RecordedAt == "" {
 		fs.RecordedAt = nowUTC()
 	}
 	res, err := s.db.Exec(
-		`INSERT INTO farm_sessions (profile_id, zone_id, zone_name, duration_min, kamas_earned, xp_earned, notes, recorded_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		fs.ProfileID, fs.ZoneID, fs.ZoneName, fs.DurationMin, fs.KamasEarned, fs.XPEarned, fs.Notes, fs.RecordedAt,
+		`INSERT INTO farm_sessions (profile_id, zone_id, zone_name, duration_min, duration_sec, fights_done, kamas_earned, xp_earned, notes, recorded_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		fs.ProfileID, fs.ZoneID, fs.ZoneName, fs.DurationMin, fs.DurationSec, fs.FightsDone, fs.KamasEarned, fs.XPEarned, fs.Notes, fs.RecordedAt,
 	)
 	if err != nil {
 		return FarmSession{}, err
@@ -451,7 +459,7 @@ func (s *Store) AddFarmSession(fs FarmSession) (FarmSession, error) {
 // ListFarmSessions lists recent farm sessions for a profile.
 func (s *Store) ListFarmSessions(profileID int64) ([]FarmSession, error) {
 	rows, err := s.db.Query(
-		`SELECT id, profile_id, zone_id, zone_name, duration_min, kamas_earned, xp_earned, notes, recorded_at
+		`SELECT id, profile_id, zone_id, zone_name, duration_min, duration_sec, fights_done, kamas_earned, xp_earned, notes, recorded_at
 		 FROM farm_sessions WHERE profile_id = ? ORDER BY id DESC`,
 		profileID,
 	)
@@ -462,8 +470,11 @@ func (s *Store) ListFarmSessions(profileID int64) ([]FarmSession, error) {
 	out := []FarmSession{}
 	for rows.Next() {
 		var fs FarmSession
-		if err := rows.Scan(&fs.ID, &fs.ProfileID, &fs.ZoneID, &fs.ZoneName, &fs.DurationMin, &fs.KamasEarned, &fs.XPEarned, &fs.Notes, &fs.RecordedAt); err != nil {
+		if err := rows.Scan(&fs.ID, &fs.ProfileID, &fs.ZoneID, &fs.ZoneName, &fs.DurationMin, &fs.DurationSec, &fs.FightsDone, &fs.KamasEarned, &fs.XPEarned, &fs.Notes, &fs.RecordedAt); err != nil {
 			return nil, err
+		}
+		if fs.DurationSec == 0 && fs.DurationMin > 0 {
+			fs.DurationSec = fs.DurationMin * 60
 		}
 		out = append(out, fs)
 	}

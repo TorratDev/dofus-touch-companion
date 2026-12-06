@@ -196,3 +196,117 @@ func TestCraftROIOptionsTaxBreakevenAndChecklist(t *testing.T) {
 		t.Fatalf("expected 2 missing items in checklist, got %+v", checklist)
 	}
 }
+
+func TestFarmROIEngineDynamicPricesBonusPackAndSessionSpeed(t *testing.T) {
+	if r := EffectiveDropRate(0.20, 100, 100, false); r != 0.20 {
+		t.Fatalf("expected 0.20 at 100 PP without Bonus Pack, got %v", r)
+	}
+	if r := EffectiveDropRate(0.20, 100, 100, true); r != 0.50 {
+		t.Fatalf("expected 0.50 at 100 PP with Bonus Pack (+150%%), got %v", r)
+	}
+	if r := EffectiveDropRate(0.20, 100, 120, true); r != 0 {
+		t.Fatalf("expected 0 when PP < PPThreshold, got %v", r)
+	}
+	if r := EffectiveDropRate(0.60, 200, 100, true); r != 1.0 {
+		t.Fatalf("expected cap at 1.0, got %v", r)
+	}
+
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	prof, err := s.CreateProfile(store.Profile{
+		Name:        "FarmTester",
+		Class:       "Cra",
+		Level:       30,
+		Server:      "Talok",
+		Wisdom:      100,
+		Prospection: 100,
+		BonusPack:   true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	gd := &data.GameData{
+		Game:          "dofus-touch",
+		SchemaVersion: 1,
+		Items: []data.Item{
+			{ID: 384, Name: "Gobball Wool", Type: "resource", Level: 10},
+		},
+		Monsters: []data.Monster{
+			{
+				ID:          204,
+				Name:        "Gobball",
+				Level:       22,
+				ZoneID:      "gobball-corner",
+				Zone:        "Tainela / Gobball Corner",
+				SubAreas:    []string{"Tainela"},
+				HP:          210,
+				AP:          6,
+				MP:          3,
+				Resistances: map[string]int{"neutral": 0, "earth": 0, "fire": 0, "water": 0, "air": 0},
+				Drops: []data.MonsterDrop{
+					{ItemID: 384, ItemName: "Gobball Wool", BaseRate: 0.40, PPThreshold: 100},
+				},
+			},
+		},
+		Zones: []data.Zone{
+			{
+				ID:                 "gobball-corner",
+				Name:               "Tainela / Gobball Corner",
+				SubAreas:           []string{"Tainela"},
+				MinLevel:           20,
+				MaxLevel:           50,
+				BaseKamasHr:        10000,
+				BaseXPHr:           100000,
+				AvgGroupSize:       2.0,
+				DefaultFightsPerHr: 20.0,
+			},
+		},
+	}
+
+	svc := NewService(s)
+
+	// 1. Without HDV prices, falls back to baseline * dropMult (2.5x Bonus Pack)
+	spots0, err := svc.RankFarmSpots(prof, gd)
+	if err != nil || len(spots0) != 1 {
+		t.Fatalf("RankFarmSpots baseline: %+v, err=%v", spots0, err)
+	}
+	if spots0[0].PriceSource != "baseline" || spots0[0].KamasPerHr != 25000 || spots0[0].XPPerHr != 500000 {
+		t.Fatalf("unexpected baseline/bonus-pack math: %+v", spots0[0])
+	}
+
+	// 2. Record HDV price: Gobball Wool = 100k.
+	// EffectiveRate = min(1.0, 0.40 * 2.5) = 1.0 -> 100 * 0.98 = 98 k/kill -> * 2.0 avgGroup = 196 k/fight -> * 20 fights/hr = 3920 k/hr
+	if _, err := svc.SetPrice("Talok", "Gobball Wool", 100, 0, 0, gd); err != nil {
+		t.Fatal(err)
+	}
+	spots1, err := svc.RankFarmSpots(prof, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spots1[0].PriceSource != "hdv" || spots1[0].SpeedSource != "default" || spots1[0].KamasPerHr != 3920 {
+		t.Fatalf("unexpected HDV Farm ROI: %+v", spots1[0])
+	}
+
+	// 3. Log a timed session: 10 fights in 600s (10 min) = 60.0 fights/hr -> 196 * 60 = 11760 k/hr
+	if _, err := s.AddFarmSession(store.FarmSession{
+		ProfileID:   prof.ID,
+		ZoneID:      "gobball-corner",
+		ZoneName:    "Tainela / Gobball Corner",
+		DurationSec: 600,
+		FightsDone:  10,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	spots2, err := svc.RankFarmSpots(prof, gd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if spots2[0].SpeedSource != "learned" || spots2[0].FightsPerHr != 60.0 || spots2[0].KamasPerHr != 11760 {
+		t.Fatalf("expected learned fights/hr=60 and kamas/hr=11760, got %+v", spots2[0])
+	}
+}

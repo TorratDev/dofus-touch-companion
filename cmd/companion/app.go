@@ -422,19 +422,38 @@ func (a *App) RankFarmSpots() ([]economy.FarmSpotRank, error) {
 	if err != nil {
 		return nil, err
 	}
-	return economy.RankFarmSpots(p, a.data), nil
+	return a.economy.RankFarmSpots(p, a.data)
 }
 
-func (a *App) LogFarmSession(zoneName string, durationMin int, kamas, xp int64, notes string) (store.FarmSession, error) {
+func (a *App) LogFarmSession(zoneID, zoneName string, durationSec, fightsDone int, kamas, xp int64, notes string) (store.FarmSession, error) {
 	p, err := a.profiles.Active()
 	if err != nil {
 		return store.FarmSession{}, err
 	}
+	resolvedID := strings.TrimSpace(zoneID)
+	resolvedName := strings.TrimSpace(zoneName)
+	if a.data != nil {
+		if z, ok := a.data.FindZone(resolvedID); ok {
+			resolvedID = z.ID
+			if resolvedName == "" {
+				resolvedName = z.Name
+			}
+		} else if z, ok := a.data.FindZone(resolvedName); ok {
+			resolvedID = z.ID
+			resolvedName = z.Name
+		}
+	}
+	if resolvedID == "" {
+		resolvedID = strings.ToLower(strings.ReplaceAll(resolvedName, " ", "-"))
+	}
+	durMin := max(1, (durationSec+30)/60)
 	return a.store.AddFarmSession(store.FarmSession{
 		ProfileID:   p.ID,
-		ZoneID:      filepath.Base(zoneName),
-		ZoneName:    zoneName,
-		DurationMin: durationMin,
+		ZoneID:      resolvedID,
+		ZoneName:    resolvedName,
+		DurationMin: durMin,
+		DurationSec: durationSec,
+		FightsDone:  fightsDone,
 		KamasEarned: kamas,
 		XPEarned:    xp,
 		Notes:       notes,

@@ -186,3 +186,104 @@ func TestEnrichDiskCacheAndRateLimitStopOn429(t *testing.T) {
 		t.Fatalf("expected error on HTTP 429")
 	}
 }
+
+func TestValidateMonstersDropsAndEnrichDrops(t *testing.T) {
+	gd, err := (TouchSeedSource{}).Fetch(context.Background(), FetchOptions{Locale: "en"})
+	if err != nil {
+		t.Fatalf("seed fetch: %v", err)
+	}
+	if err := Validate(gd); err != nil {
+		t.Fatalf("seed validation failed: %v", err)
+	}
+	if len(gd.Monsters) < 15 {
+		t.Fatalf("expected comprehensive monsters in seed, got %d", len(gd.Monsters))
+	}
+	for _, m := range gd.Monsters {
+		if len(m.SubAreas) == 0 || len(m.Drops) == 0 || len(m.Resistances) != 5 {
+			t.Fatalf("monster %s missing sub_areas/drops/5-resistances: %+v", m.Name, m)
+		}
+	}
+
+	// Reject missing elemental resistance and out-of-range drop rate
+	bad := &data.GameData{
+		Game:          "dofus-touch",
+		SchemaVersion: 1,
+		Items:         []data.Item{{ID: 1, Name: "Wool", Type: "resource", Level: 10}},
+		Monsters: []data.Monster{{
+			ID:          1,
+			Name:        "Broken Mob",
+			Level:       10,
+			HP:          100,
+			AP:          6,
+			MP:          3,
+			Resistances: map[string]int{"neutral": 0},
+			Drops:       []data.MonsterDrop{{ItemID: 999, ItemName: "Ghost", BaseRate: 1.5}},
+		}},
+	}
+	if err := Validate(bad); err == nil {
+		t.Fatalf("expected validation failure for missing resistances and invalid drop")
+	}
+
+	// Test Enrich Only="drops" with disk cache and 429 stop
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if strings.HasSuffix(r.URL.Path, "/999") {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"monster_id":204,"sub_areas":["Tainela"],"drops":[{"item_id":384,"item_name":"Gobball Wool","base_rate":0.65,"pp_threshold":100}]}`))
+	}))
+	defer srv.Close()
+
+	cacheDir := t.TempDir()
+	gdEnrich := &data.GameData{
+		Game:          "dofus-touch",
+		Locale:        "en",
+		SchemaVersion: 1,
+		Items:         []data.Item{{ID: 384, Name: "Gobball Wool", Type: "resource", Level: 10}},
+		Monsters: []data.Monster{{
+			ID:          204,
+			Name:        "Gobball",
+			Level:       22,
+			HP:          210,
+			AP:          6,
+			MP:          3,
+			Resistances: map[string]int{"neutral": 0, "earth": 0, "fire": 0, "water": 0, "air": 0},
+		}},
+	}
+	opts := EnrichOptions{
+		From:           "encyclopedia",
+		Only:           "drops",
+		CacheDir:       cacheDir,
+		MonsterBaseURL: srv.URL,
+		RateLimit:      10 * time.Millisecond,
+	}
+	rep1, err := Enrich(context.Background(), gdEnrich, opts)
+	if err != nil {
+		t.Fatalf("first Enrich drops: %v", err)
+	}
+	if rep1.Fetched != 1 || rep1.Updated != 1 || len(gdEnrich.Monsters[0].Drops) != 1 || gdEnrich.Monsters[0].Drops[0].BaseRate != 0.65 {
+		t.Fatalf("unexpected drop enrich result: %+v / %+v", rep1, gdEnrich.Monsters[0])
+	}
+
+	gdEnrich.Monsters[0].Drops = nil
+	rep2, err := Enrich(context.Background(), gdEnrich, opts)
+	if err != nil {
+		t.Fatalf("second Enrich drops: %v", err)
+	}
+	if rep2.CacheHits != 1 || rep2.Fetched != 0 || hits.Load() != 1 {
+		t.Fatalf("expected cache hit with 0 fetches, got %+v hits=%d", rep2, hits.Load())
+	}
+
+	gdErr := &data.GameData{
+		Game:          "dofus-touch",
+		Locale:        "en",
+		SchemaVersion: 1,
+		Monsters:      []data.Monster{{ID: 999, Name: "RateLimitedMob", Level: 10, HP: 100, AP: 6, MP: 3}},
+	}
+	if _, err := Enrich(context.Background(), gdErr, opts); err == nil {
+		t.Fatalf("expected error on HTTP 429 for monster drops")
+	}
+}
