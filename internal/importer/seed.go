@@ -90,10 +90,21 @@ func (TouchSeedSource) Fetch(_ context.Context, opts FetchOptions) (*data.GameDa
 			{ID: 2543, Name: "Prespic Cloak", Type: "equipment", Level: 38, Slot: "cape", SetName: "Prespic Set", Stats: map[string]int{"wisdom": 25, "reflect": 4}},
 			{ID: 2544, Name: "Prespic Hat", Type: "equipment", Level: 38, Slot: "hat", SetName: "Prespic Set", Stats: map[string]int{"wisdom": 30, "damage": 4}},
 			{ID: 2469, Name: "Gelano", Type: "equipment", Level: 60, Slot: "ring", Stats: map[string]int{"ap": 1}},
+			{ID: 2550, Name: "Caracap", Type: "equipment", Level: 60, Slot: "hat", Stats: map[string]int{"ap": 1}},
+			{ID: 2551, Name: "Limbo Wand", Type: "equipment", Level: 105, Slot: "weapon", Stats: map[string]int{"ap": 1, "mp": 1, "intelligence": 40}, Conditions: &data.ItemConditions{MinStats: map[string]int{"intelligence": 150}}},
 			{ID: 9120, Name: "Coco Blop Ring", Type: "equipment", Level: 50, Slot: "ring", SetName: "Coco Blop Set", Stats: map[string]int{"agility": 25, "vitality": 35, "wisdom": 10}},
 			{ID: 9121, Name: "Coco Blop Amulet", Type: "equipment", Level: 50, Slot: "amulet", SetName: "Coco Blop Set", Stats: map[string]int{"ap": 1, "agility": 20, "vitality": 30}},
+			{ID: 9122, Name: "Coco Blop Belt", Type: "equipment", Level: 50, Slot: "belt", SetName: "Coco Blop Set", Stats: map[string]int{"agility": 20, "vitality": 30, "wisdom": 10}},
+			{ID: 9123, Name: "Coco Blop Boots", Type: "equipment", Level: 50, Slot: "boots", SetName: "Coco Blop Set", Stats: map[string]int{"mp": 1, "agility": 20, "vitality": 30}},
 			{ID: 7030, Name: "Ancestral Cape", Type: "equipment", Level: 114, Slot: "cape", SetName: "Ancestral Set", Stats: map[string]int{"strength": 40, "chance": 40, "vitality": 120, "wisdom": 25}},
 			{ID: 8260, Name: "Moowolf Cape", Type: "equipment", Level: 143, Slot: "cape", SetName: "Moowolf Set", Stats: map[string]int{"strength": 50, "vitality": 150, "wisdom": 30, "critical": 4}},
+
+			// Trophies
+			{ID: 15601, Name: "Shaker", Type: "equipment", Level: 100, Slot: "dofus", Stats: map[string]int{"ap": 1}, Conditions: &data.ItemConditions{MaxSetBonus: 1}},
+			{ID: 15602, Name: "Nomad", Type: "equipment", Level: 100, Slot: "dofus", Stats: map[string]int{"mp": 1}, Conditions: &data.ItemConditions{MaxSetBonus: 1}},
+			{ID: 15603, Name: "Acrobat", Type: "equipment", Level: 50, Slot: "dofus", Stats: map[string]int{"agility": 30}},
+			{ID: 15604, Name: "Scholar", Type: "equipment", Level: 50, Slot: "dofus", Stats: map[string]int{"intelligence": 30}},
+			{ID: 15605, Name: "Survivor", Type: "equipment", Level: 50, Slot: "dofus", Stats: map[string]int{"vitality": 80}},
 
 			// Consumables
 			{ID: 2610, Name: "Recall Potion", Type: "consumable", Level: 10},
@@ -126,9 +137,11 @@ func (TouchSeedSource) Fetch(_ context.Context, opts FetchOptions) (*data.GameDa
 				ID:      3,
 				Name:    "Coco Blop Set",
 				Level:   50,
-				ItemIDs: []int{9120, 9121},
+				ItemIDs: []int{9120, 9121, 9122, 9123},
 				Bonuses: map[string]map[string]int{
 					"2": {"agility": 20, "vitality": 40},
+					"3": {"agility": 30, "vitality": 60, "damage": 5},
+					"4": {"ap": 1, "agility": 50, "vitality": 80},
 				},
 			},
 		},

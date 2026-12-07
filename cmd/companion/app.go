@@ -988,3 +988,44 @@ func (a *App) FeedBuildMissingToWatchlist(buildID int64) ([]string, error) {
 	}
 	return a.builds.FeedMissingPricesToWatchlist(p.ID, list)
 }
+
+func (a *App) FindBuildUpgrades(buildID int64, slot string, maxBudget int64, includeUnsafe bool) (build.UpgradeReport, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.UpgradeReport{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.UpgradeReport{}, os.ErrNotExist
+	}
+	return a.builds.FindUpgrades(p, a.data, gb, build.UpgradeOptions{
+		Slot:          slot,
+		MaxBudget:     maxBudget,
+		IncludeUnsafe: includeUnsafe,
+	})
+}
+
+func (a *App) ApplyBuildUpgrade(buildID int64, slot, itemName string) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	normSlot := build.NormalizeSlot(slot)
+	if normSlot == "" {
+		normSlot = slot
+	}
+	if gb.Slots == nil {
+		gb.Slots = map[string]string{}
+	}
+	gb.Slots[normSlot] = itemName
+	delete(gb.OwnedSlots, normSlot)
+	gb, err = a.store.SaveGoalBuild(gb)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}

@@ -6,6 +6,8 @@
     type BuildTemplate,
     type CaptureItem,
     type GoalBuild,
+    type UpgradeReport,
+    type UpgradeSuggestion,
   } from '../lib/wails';
 
   let templates = $state<BuildTemplate[]>([]);
@@ -22,6 +24,12 @@
   let busy = $state(false);
   let statusMsg = $state('');
   let errorMsg = $state('');
+
+  let upgradeReport = $state<UpgradeReport | null>(null);
+  let upgradeSlot = $state('');
+  let upgradeBudget = $state<string>('');
+  let includeUnsafe = $state(false);
+  let upgradeBusy = $state(false);
 
   function fmtK(n: number | undefined): string {
     if (!n) return '0 k';
@@ -57,6 +65,7 @@
   async function selectBuild(id: number) {
     selectedBuildId = id;
     errorMsg = '';
+    upgradeReport = null;
     shopping = await api.priceGoalBuild(id);
   }
 
@@ -167,6 +176,45 @@
       added.length > 0
         ? `Added ${added.length} missing item(s) to HDV Price-Check Checklist`
         : 'All missing items are already on your HDV watchlist';
+  }
+
+  async function findUpgrades() {
+    if (!shopping) return;
+    upgradeBusy = true;
+    errorMsg = '';
+    try {
+      const budgetNum = Number(upgradeBudget) || 0;
+      upgradeReport = await api.findBuildUpgrades(
+        shopping.build_id,
+        upgradeSlot,
+        budgetNum,
+        includeUnsafe,
+      );
+    } catch (e) {
+      errorMsg = String(e);
+    } finally {
+      upgradeBusy = false;
+    }
+  }
+
+  async function applyUpgrade(s: UpgradeSuggestion) {
+    if (!shopping || !s.safe) return;
+    upgradeBusy = true;
+    errorMsg = '';
+    try {
+      shopping = await api.applyBuildUpgrade(shopping.build_id, s.slot, s.candidate_name);
+      statusMsg = `Upgraded ${s.slot_label} -> ${s.candidate_name}`;
+      await findUpgrades();
+    } catch (e) {
+      errorMsg = String(e);
+    } finally {
+      upgradeBusy = false;
+    }
+  }
+
+  function formatDeltas(delta: Record<string, number> | undefined): [string, number][] {
+    if (!delta) return [];
+    return Object.entries(delta).sort(([a], [b]) => a.localeCompare(b));
   }
 
   onMount(() => {
@@ -385,6 +433,140 @@
         </div>
       </section>
     {/if}
+
+    <section class="card">
+      <div class="row-between">
+        <div>
+          <h3>Set-Bonus & Condition-Guarded Upgrade Finder</h3>
+          <p class="muted small">Single-slot upgrades under budget that respect set bonuses &lt; 2 set bonus trophy rules</p>
+        </div>
+        <button class="primary" disabled={upgradeBusy} onclick={findUpgrades}>
+          {upgradeBusy ? 'Searching...' : 'Find Upgrades'}
+        </button>
+      </div>
+
+      <div class="upgrade-controls">
+        <select bind:value={upgradeSlot}>
+          <option value="">All slots</option>
+          <option value="hat">Hat</option>
+          <option value="cape">Cape</option>
+          <option value="amulet">Amulet</option>
+          <option value="ring1">Ring 1</option>
+          <option value="ring2">Ring 2</option>
+          <option value="belt">Belt</option>
+          <option value="boots">Boots</option>
+          <option value="weapon">Weapon</option>
+          <option value="shield">Shield</option>
+          <option value="pet">Pet / Mount</option>
+          <option value="dofus1">Dofus / Trophy 1</option>
+          <option value="dofus2">Dofus / Trophy 2</option>
+          <option value="dofus3">Dofus / Trophy 3</option>
+          <option value="dofus4">Dofus / Trophy 4</option>
+          <option value="dofus5">Dofus / Trophy 5</option>
+          <option value="dofus6">Dofus / Trophy 6</option>
+        </select>
+        <input
+          type="number"
+          min="0"
+          placeholder="Max budget (kamas, 0 = profile)"
+          bind:value={upgradeBudget}
+        />
+        <label class="small check-label">
+          <input type="checkbox" bind:checked={includeUnsafe} />
+          Include unsafe
+        </label>
+      </div>
+
+      {#if upgradeReport}
+        <div class="set-summary">
+          <span class="pill">Set Bonuses: {upgradeReport.current_eval.total_set_bonus_count}</span>
+          {#each Object.entries(upgradeReport.current_eval.set_counts || {}) as [setName, cnt]}
+            <span class="pill">{setName}: {cnt}pc</span>
+          {/each}
+          {#if upgradeReport.rejected_count > 0}
+            <span class="muted small">({upgradeReport.rejected_count} filtered by budget/conditions)</span>
+          {/if}
+        </div>
+
+        {#if upgradeReport.current_violations && upgradeReport.current_violations.length > 0}
+          <div class="warn-box">
+            <strong class="warn small">Current Build Condition Violations:</strong>
+            {#each upgradeReport.current_violations as v}
+              <div class="warn small">• {v.message}</div>
+            {/each}
+          </div>
+        {/if}
+
+        {#if upgradeReport.suggestions.length === 0}
+          <p class="muted small">No matching single-slot upgrades found.</p>
+        {:else}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Slot</th>
+                  <th>Current → Candidate</th>
+                  <th>Cost</th>
+                  <th>Net Delta</th>
+                  <th>Warnings</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each upgradeReport.suggestions as s}
+                  <tr class:unsafe-row={!s.safe}>
+                    <td class="muted small">{s.slot_label}</td>
+                    <td>
+                      <span class="muted small">{s.current_item || '(empty)'} → </span>
+                      <strong>{s.candidate_name}</strong>
+                      <span class="muted small">Lv.{s.candidate_level}</span>
+                    </td>
+                    <td>
+                      {#if s.missing_price}
+                        <span class="muted small">unpriced</span>
+                      {:else}
+                        {fmtK(s.cost)} <span class="muted small">({s.cost_source})</span>
+                      {/if}
+                    </td>
+                    <td>
+                      <div class="delta-pills">
+                        {#each formatDeltas(s.net_stat_delta) as [stat, val]}
+                          <span class="pill" class:ok={val > 0} class:warn={val < 0}>
+                            {val > 0 ? `+${val}` : val} {stat}
+                          </span>
+                        {/each}
+                      </div>
+                    </td>
+                    <td>
+                      {#if s.breaks_set_ap || s.breaks_set_mp}
+                        <span class="warn small">⚠ {s.warnings?.join('; ')}</span>
+                      {:else if s.warnings && s.warnings.length > 0}
+                        <span class="muted small">{s.warnings.join('; ')}</span>
+                      {/if}
+                      {#if s.violations && s.violations.length > 0}
+                        {#each s.violations as v}
+                          <div class="warn small">⛔ {v.message}</div>
+                        {/each}
+                      {/if}
+                    </td>
+                    <td>
+                      <button
+                        class="mini"
+                        disabled={!s.safe || upgradeBusy}
+                        title={s.safe ? 'Apply upgrade to build' : 'Blocked by item/trophy condition'}
+                        onclick={() => applyUpgrade(s)}
+                      >
+                        Apply
+                      </button>
+                    </td>
+                  </tr>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
+      {/if}
+    </section>
   {/if}
 </div>
 
@@ -414,4 +596,9 @@
   .small { font-size: 11px; }
   .ok { color: #22c55e; }
   .warn { color: #f59e0b; }
+  .upgrade-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: center; margin: 8px 0; }
+  .check-label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .set-summary { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .delta-pills { display: flex; flex-wrap: wrap; gap: 4px; }
+  .unsafe-row { opacity: 0.7; }
 </style>

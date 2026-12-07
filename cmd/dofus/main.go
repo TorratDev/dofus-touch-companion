@@ -1022,7 +1022,7 @@ func printFightCard(out io.Writer, card fight.FightCard) {
 
 func runBuild(args []string, dataPath string, st *store.Store, profSvc *profile.Service, gd *data.GameData, out io.Writer) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: dofus build templates|template|import|scan|list|price|pin|own|mode|feed-hdv ...")
+		return fmt.Errorf("usage: dofus build templates|template|import|scan|list|price|pin|own|mode|feed-hdv|upgrades ...")
 	}
 	active, err := profSvc.Active()
 	if err != nil {
@@ -1362,9 +1362,88 @@ func runBuild(args []string, dataPath string, st *store.Store, profSvc *profile.
 		fmt.Fprintf(out, "Added %d missing price(s) to %s HDV watchlist.\n", len(added), active.Name)
 		return nil
 
+	case "upgrades":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build upgrades <build_id> [-slot <slot>] [-budget <kamas>] [-limit <n>] [-include-unsafe]")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		fs := flag.NewFlagSet("build upgrades", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		slotFlag := fs.String("slot", "", "filter to a single slot")
+		budgetFlag := fs.Int64("budget", 0, "max budget in kamas (defaults to profile budget)")
+		limitFlag := fs.Int("limit", 15, "max suggestions to display")
+		unsafeFlag := fs.Bool("include-unsafe", false, "include suggestions with condition violations")
+		if err := fs.Parse(rest[1:]); err != nil {
+			return err
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		report, err := buildSvc.FindUpgrades(active, gd, gb, build.UpgradeOptions{
+			Slot:          *slotFlag,
+			MaxBudget:     *budgetFlag,
+			Limit:         *limitFlag,
+			IncludeUnsafe: *unsafeFlag,
+		})
+		if err != nil {
+			return err
+		}
+		printBuildUpgradeReport(out, report)
+		return nil
+
 	default:
 		return fmt.Errorf("unknown build subcommand %q", sub)
 	}
+}
+
+func printBuildUpgradeReport(out io.Writer, r build.UpgradeReport) {
+	fmt.Fprintf(out, "Upgrades for Build #%d: %s (Lv.%d %s, budget=%d k, set_bonuses=%d, rejected=%d)\n",
+		r.BuildID, r.BuildName, r.ProfileLevel, r.ProfileClass, r.Budget, r.CurrentEval.TotalSetBonusCount, r.RejectedCount)
+	if len(r.CurrentEval.SetCounts) > 0 {
+		var sets []string
+		for name, cnt := range r.CurrentEval.SetCounts {
+			sets = append(sets, fmt.Sprintf("%s (%dpc)", name, cnt))
+		}
+		fmt.Fprintf(out, "Active Sets: %s\n", strings.Join(sets, ", "))
+	}
+	for _, v := range r.CurrentViolations {
+		fmt.Fprintf(out, "CURRENT VIOLATION [%s]: %s\n", v.Kind, v.Message)
+	}
+	if len(r.Suggestions) == 0 {
+		fmt.Fprintln(out, "No matching single-slot upgrades found.")
+		return
+	}
+	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "SLOT\tCURRENT -> CANDIDATE\tCOST\tNET DELTA\tSCORE\tWARNINGS")
+	for _, s := range r.Suggestions {
+		cur := s.CurrentItem
+		if cur == "" {
+			cur = "(empty)"
+		}
+		costStr := fmt.Sprintf("%d k (%s)", s.Cost, s.CostSource)
+		if s.MissingPrice {
+			costStr = "unpriced"
+		}
+		var deltas []string
+		for k, v := range s.NetStatDelta {
+			deltas = append(deltas, fmt.Sprintf("%+d %s", v, k))
+		}
+		var notes []string
+		notes = append(notes, s.Warnings...)
+		for _, v := range s.Violations {
+			notes = append(notes, v.Message)
+		}
+		fmt.Fprintf(tw, "%s\t%s -> %s\t%s\t%s\t%+.1f\t%s\n",
+			s.Slot, cur, s.CandidateName, costStr, strings.Join(deltas, ", "), s.ScoreDelta, strings.Join(notes, "; "))
+	}
+	_ = tw.Flush()
 }
 
 func printBuildShoppingList(out io.Writer, list build.BuildShoppingList) {
