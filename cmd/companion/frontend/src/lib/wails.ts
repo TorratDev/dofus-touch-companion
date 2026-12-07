@@ -334,6 +334,17 @@ export interface TrackGroup {
   items: MilestoneStatus[];
 }
 
+export interface PinnedBuildSummary {
+  build_id: number;
+  build_name: string;
+  target_level: number;
+  remaining_cost: number;
+  budget_gap: number;
+  owned_count: number;
+  filled_slots: number;
+  missing_prices?: string[];
+}
+
 export interface SessionBrief {
   profile_id: number;
   profile_name: string;
@@ -349,6 +360,7 @@ export interface SessionBrief {
   recommended_min: number;
   tracks: TrackGroup[];
   next_gear_breakpoint?: MilestoneStatus;
+  pinned_build?: PinnedBuildSummary;
   total_completed: number;
   total_milestones: number;
 }
@@ -421,9 +433,85 @@ export interface GoalBuild {
   name: string;
   target_level: number;
   slots: Record<string, string>;
+  owned_slots: Record<string, boolean>;
+  mode_overrides: Record<string, string>;
+  is_pinned: boolean;
   notes: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface BuildTemplate {
+  id: string;
+  name: string;
+  level: number;
+  role: string;
+  elements: string[];
+  target_ap_mp: string;
+  notes: string;
+  slots: Record<string, string>;
+}
+
+export interface SlotPriceLine {
+  slot: string;
+  slot_label: string;
+  item_id: number;
+  item_name: string;
+  owned: boolean;
+  craftable: boolean;
+  buy_price: number;
+  craft_cost: number;
+  recommended_mode: string;
+  mode_override: string;
+  effective_mode: string;
+  missing_buy_price: boolean;
+  missing_craft_mats: number;
+  freshness?: string;
+}
+
+export interface LotMixResult {
+  required_qty: number;
+  bought_qty: number;
+  leftover_qty: number;
+  count_1: number;
+  count_10: number;
+  count_100: number;
+  total_cost: number;
+  unit_cost: number;
+  missing: boolean;
+}
+
+export interface ShoppingMaterial {
+  item_id: number;
+  item_name: string;
+  total_qty: number;
+  used_by: string[];
+  lot_mix: LotMixResult;
+  price_unit: number;
+  price_10: number;
+  price_100: number;
+  freshness?: string;
+  missing_hdv: boolean;
+}
+
+export interface BuildShoppingList {
+  build_id: number;
+  build_name: string;
+  target_level: number;
+  is_pinned: boolean;
+  server: string;
+  profile_budget: number;
+  filled_slots: number;
+  owned_count: number;
+  slots: SlotPriceLine[];
+  craft_materials: ShoppingMaterial[];
+  total_buy_only_cost: number;
+  total_optimal_cost: number;
+  owned_value: number;
+  remaining_cost: number;
+  budget_gap: number;
+  craft_savings: number;
+  missing_prices: string[];
 }
 
 interface WailsWindow extends Window {
@@ -619,4 +707,19 @@ export const api = {
   listGoalBuilds: () => call<GoalBuild[]>('ListGoalBuilds'),
   saveGoalBuild: (gb: GoalBuild) => call<GoalBuild>('SaveGoalBuild', gb),
   deleteGoalBuild: (id: number) => call<void>('DeleteGoalBuild', id),
+  listBuildTemplates: () => call<BuildTemplate[]>('ListBuildTemplates'),
+  applyBuildTemplate: (templateIDOrLevel: string, pin: boolean) =>
+    call<BuildShoppingList>('ApplyBuildTemplate', templateIDOrLevel, pin),
+  importBuildText: (name: string, targetLevel: number, rawText: string, pin: boolean) =>
+    call<BuildShoppingList>('ImportBuildText', name, targetLevel, rawText, pin),
+  importBuildFromScreenshot: (filename: string, name: string, targetLevel: number, pin: boolean) =>
+    call<BuildShoppingList>('ImportBuildFromScreenshot', filename, name, targetLevel, pin),
+  priceGoalBuild: (id: number) => call<BuildShoppingList>('PriceGoalBuild', id),
+  pinGoalBuild: (id: number) => call<BuildShoppingList>('PinGoalBuild', id),
+  toggleBuildSlotOwned: (buildID: number, slot: string, owned: boolean) =>
+    call<BuildShoppingList>('ToggleBuildSlotOwned', buildID, slot, owned),
+  setBuildSlotMode: (buildID: number, slot: string, mode: string) =>
+    call<BuildShoppingList>('SetBuildSlotMode', buildID, slot, mode),
+  feedBuildMissingToWatchlist: (buildID: number) =>
+    call<string[]>('FeedBuildMissingToWatchlist', buildID),
 };

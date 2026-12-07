@@ -122,3 +122,46 @@ var FightJSONSchema = map[string]any{
 	},
 	"required": []string{"view_type", "monsters"},
 }
+
+// EquipmentSlotEntry is a single equipped item extracted from a Dofus Touch character equipment screenshot.
+type EquipmentSlotEntry struct {
+	Slot       string  `json:"slot"`
+	Name       string  `json:"name"`
+	Confidence float64 `json:"confidence,omitempty"`
+}
+
+// EquipmentExtraction is the structured JSON output returned by the vision model for an equipment screenshot.
+type EquipmentExtraction struct {
+	Slots      []EquipmentSlotEntry `json:"slots"`
+	RawJSON    string               `json:"raw_json,omitempty"`
+	Model      string               `json:"model,omitempty"`
+	Provider   string               `json:"provider,omitempty"`
+	DurationMs int64                `json:"duration_ms,omitempty"`
+}
+
+// EquipmentJSONSchema enforces strict structured JSON output for Dofus Touch 16-slot equipment extraction.
+var EquipmentJSONSchema = map[string]any{
+	"type": "object",
+	"properties": map[string]any{
+		"slots": map[string]any{
+			"type": "array",
+			"items": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"slot": map[string]any{
+						"type": "string",
+						"enum": []string{
+							"hat", "cape", "amulet", "ring1", "ring2",
+							"belt", "boots", "weapon", "shield", "pet",
+							"dofus1", "dofus2", "dofus3", "dofus4", "dofus5", "dofus6",
+						},
+					},
+					"name":       map[string]any{"type": "string"},
+					"confidence": map[string]any{"type": "number"},
+				},
+				"required": []string{"slot", "name"},
+			},
+		},
+	},
+	"required": []string{"slots"},
+}

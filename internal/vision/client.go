@@ -260,6 +260,37 @@ func (c *Client) AnalyzeImage(ctx context.Context, pngBytes []byte, prompt strin
 	return raw, err
 }
 
+const equipmentSystemPrompt = `You are a Dofus Touch character equipment OCR extractor.
+Inspect the equipment / inventory screenshot and return ONLY valid JSON matching the schema.
+Rules:
+- Extract each visible equipped item into its Dofus Touch slot:
+  hat, cape, amulet, ring1, ring2, belt, boots, weapon, shield, pet, dofus1, dofus2, dofus3, dofus4, dofus5, dofus6.
+- Use the exact visible item name; omit empty slots and do not invent items.`
+
+// ExtractEquipment extracts equipped items from a Dofus Touch equipment screenshot.
+func (c *Client) ExtractEquipment(ctx context.Context, pngBytes []byte) (EquipmentExtraction, error) {
+	start := time.Now()
+	raw, model, provider, err := c.analyzeWithSchema(
+		ctx,
+		pngBytes,
+		equipmentSystemPrompt,
+		"Extract all visible equipped items and their slots from this Dofus Touch equipment screenshot.",
+		EquipmentJSONSchema,
+	)
+	if err != nil {
+		return EquipmentExtraction{}, err
+	}
+	var out EquipmentExtraction
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return EquipmentExtraction{}, fmt.Errorf("parse equipment vision JSON: %w (raw=%s)", err, raw)
+	}
+	out.RawJSON = raw
+	out.Model = model
+	out.Provider = provider
+	out.DurationMs = time.Since(start).Milliseconds()
+	return out, nil
+}
+
 func (c *Client) analyzeWithSchema(ctx context.Context, pngBytes []byte, systemPrompt, userPrompt string, schema map[string]any) (raw string, model string, provider string, err error) {
 	return c.analyzeWithSchemaKeepAlive(ctx, pngBytes, systemPrompt, userPrompt, schema, "")
 }

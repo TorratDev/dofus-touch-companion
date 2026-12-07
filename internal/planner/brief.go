@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"dofus-touch-companion/internal/build"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
 	"dofus-touch-companion/internal/store"
@@ -82,24 +83,37 @@ type TrackGroup struct {
 	Items          []MilestoneStatus `json:"items"`
 }
 
+// PinnedBuildSummary surfaces the active pinned GoalBuild's live cost and budget gap in SessionBrief.
+type PinnedBuildSummary struct {
+	BuildID       int64    `json:"build_id"`
+	BuildName     string   `json:"build_name"`
+	TargetLevel   int      `json:"target_level"`
+	RemainingCost int64    `json:"remaining_cost"`
+	BudgetGap     int64    `json:"budget_gap"`
+	OwnedCount    int      `json:"owned_count"`
+	FilledSlots   int      `json:"filled_slots"`
+	MissingPrices []string `json:"missing_prices,omitempty"`
+}
+
 // SessionBrief is the complete deterministic (<10ms) progression brief for a character.
 type SessionBrief struct {
-	ProfileID          int64            `json:"profile_id"`
-	ProfileName        string           `json:"profile_name"`
-	Class              string           `json:"class"`
-	Elements           []string         `json:"elements"`
-	Level              int              `json:"level"`
-	Budget             int64            `json:"budget"`
-	GoalMode           GoalMode         `json:"goal_mode"`
-	SessionMin         int              `json:"session_min"`
-	DailyDate          string           `json:"daily_date"`
-	GeneratedInMicros  int64            `json:"generated_in_micros"`
-	Recommended        []MilestoneStatus `json:"recommended"`
-	RecommendedMin     int              `json:"recommended_min"`
-	Tracks             []TrackGroup     `json:"tracks"`
-	NextGearBreakpoint *MilestoneStatus `json:"next_gear_breakpoint,omitempty"`
-	TotalCompleted     int              `json:"total_completed"`
-	TotalMilestones    int              `json:"total_milestones"`
+	ProfileID          int64               `json:"profile_id"`
+	ProfileName        string              `json:"profile_name"`
+	Class              string              `json:"class"`
+	Elements           []string            `json:"elements"`
+	Level              int                 `json:"level"`
+	Budget             int64               `json:"budget"`
+	GoalMode           GoalMode            `json:"goal_mode"`
+	SessionMin         int                 `json:"session_min"`
+	DailyDate          string              `json:"daily_date"`
+	GeneratedInMicros  int64               `json:"generated_in_micros"`
+	Recommended        []MilestoneStatus   `json:"recommended"`
+	RecommendedMin     int                 `json:"recommended_min"`
+	Tracks             []TrackGroup        `json:"tracks"`
+	NextGearBreakpoint *MilestoneStatus    `json:"next_gear_breakpoint,omitempty"`
+	PinnedBuild        *PinnedBuildSummary `json:"pinned_build,omitempty"`
+	TotalCompleted     int                 `json:"total_completed"`
+	TotalMilestones    int                 `json:"total_milestones"`
 }
 
 // ToggleMilestone persists completion of a curated milestone in milestone_checks.
@@ -108,7 +122,7 @@ func (s *Service) ToggleMilestone(profileID int64, track, milestoneID string, co
 }
 
 // BuildSessionBrief builds the deterministic 4-track progression brief in <10ms without any LLM call.
-func (s *Service) BuildSessionBrief(p store.Profile, _ *data.GameData, cat *Catalog, opts BriefOptions) (SessionBrief, error) {
+func (s *Service) BuildSessionBrief(p store.Profile, gd *data.GameData, cat *Catalog, opts BriefOptions) (SessionBrief, error) {
 	start := time.Now()
 	now := opts.Now.UTC()
 	if opts.Now.IsZero() {
@@ -267,6 +281,25 @@ func (s *Service) BuildSessionBrief(p store.Profile, _ *data.GameData, cat *Cata
 		}
 	}
 	brief.NextGearBreakpoint = nextBP
+
+	if pinned, ok, err := s.store.GetPinnedGoalBuild(p.ID); err == nil && ok {
+		if list, err := build.NewService(s.store).PriceBuild(p, gd, pinned); err == nil {
+			brief.PinnedBuild = &PinnedBuildSummary{
+				BuildID:       list.BuildID,
+				BuildName:     list.BuildName,
+				TargetLevel:   list.TargetLevel,
+				RemainingCost: list.RemainingCost,
+				BudgetGap:     list.BudgetGap,
+				OwnedCount:    list.OwnedCount,
+				FilledSlots:   list.FilledSlots,
+				MissingPrices: list.MissingPrices,
+			}
+			if brief.NextGearBreakpoint != nil {
+				brief.NextGearBreakpoint.LiveCost = list.RemainingCost
+				brief.NextGearBreakpoint.BudgetGap = list.BudgetGap
+			}
+		}
+	}
 
 	for _, meta := range AllTracks {
 		items := byTrack[meta.ID]

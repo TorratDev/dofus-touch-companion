@@ -184,3 +184,84 @@ func TestSessionBriefRankingDailyResetAndLatency(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionBriefPinnedBuildBudgetGap(t *testing.T) {
+	s, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	p, err := s.CreateProfile(store.Profile{
+		Name:   "PinnedBuilder",
+		Class:  "Cra",
+		Level:  58,
+		Server: "Talok",
+		Budget: 10000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := s.AddPriceObservation(store.PriceObservation{
+		Server:    "Talok",
+		ItemName:  "Gelano",
+		PriceUnit: 55000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddPriceObservation(store.PriceObservation{
+		Server:    "Talok",
+		ItemName:  "Coco Blop Amulet",
+		PriceUnit: 15000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	gb, err := s.SaveGoalBuild(store.GoalBuild{
+		ProfileID:   p.ID,
+		Name:        "Lv 60 16-Slot Goal",
+		TargetLevel: 60,
+		Slots: map[string]string{
+			"hat": "Caracap", "cape": "Tofu Cape", "amulet": "Coco Blop Amulet",
+			"ring1": "Gelano", "ring2": "Coco Blop Ring", "belt": "Coco Blop Belt",
+			"boots": "Coco Blop Boots", "weapon": "God Rod", "shield": "Feudala Shield",
+			"pet": "Bwak Air", "dofus1": "Silver Dofus", "dofus2": "Cawwot Dofus",
+			"dofus3": "Dokoko", "dofus4": "Acrobat", "dofus5": "Survivor", "dofus6": "Scholar",
+		},
+		OwnedSlots: map[string]bool{"amulet": true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PinGoalBuild(p.ID, gb.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	cat, err := LoadCatalog("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewService(s)
+	brief, err := svc.BuildSessionBrief(p, &data.GameData{}, cat, BriefOptions{
+		GoalMode:   GoalBalanced,
+		SessionMin: 60,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if brief.PinnedBuild == nil {
+		t.Fatal("expected PinnedBuild in SessionBrief")
+	}
+	if brief.PinnedBuild.FilledSlots != 16 || brief.PinnedBuild.OwnedCount != 1 {
+		t.Fatalf("unexpected PinnedBuild counts: %+v", brief.PinnedBuild)
+	}
+	// Only Gelano (55000) is priced and unowned; Coco Blop Amulet is owned -> RemainingCost=55000, BudgetGap=45000
+	if brief.PinnedBuild.RemainingCost != 55000 || brief.PinnedBuild.BudgetGap != 45000 {
+		t.Fatalf("expected RemainingCost 55000 and BudgetGap 45000, got %+v", brief.PinnedBuild)
+	}
+	if brief.NextGearBreakpoint == nil || brief.NextGearBreakpoint.BudgetGap != 45000 || brief.NextGearBreakpoint.LiveCost != 55000 {
+		t.Fatalf("expected NextGearBreakpoint synced with pinned build, got %+v", brief.NextGearBreakpoint)
+	}
+}
