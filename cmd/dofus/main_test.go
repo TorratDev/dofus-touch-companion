@@ -51,7 +51,13 @@ func TestCLIEndToEnd(t *testing.T) {
 	if out := runCmd("data", "validate"); !strings.Contains(out, "OK:") {
 		t.Fatalf("unexpected data validate output: %s", out)
 	}
-	if out := runCmd("plan"); !strings.Contains(out, "Early Sets & Silver Dofus") {
+	if out := runCmd("plan", "-mode", "rush_xp", "-time", "30"); !strings.Contains(out, "Session Brief") || !strings.Contains(out, "Silver Dofus") {
 		t.Fatalf("unexpected plan output: %s", out)
+	}
+	if out := runCmd("plan", "check", "dq-silver-dofus"); !strings.Contains(out, "completed=true") {
+		t.Fatalf("unexpected plan check output: %s", out)
+	}
+	if out := runCmd("coach", "-snapshot"); !strings.Contains(out, "TestCra") || !strings.Contains(out, "unchecked_milestones") {
+		t.Fatalf("unexpected coach snapshot output: %s", out)
 	}
 }

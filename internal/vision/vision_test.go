@@ -189,3 +189,70 @@ func TestOpenAICompatCloudFallback(t *testing.T) {
 		t.Fatalf("unexpected openai extraction: %+v", res)
 	}
 }
+
+func TestChatTextReusesQwen3VLWithoutImages(t *testing.T) {
+	var captured map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/chat" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewDecoder(r.Body).Decode(&captured)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]any{"content": "Focus on Cawwot Dofus next."},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(store.OllamaConfig{Endpoint: srv.URL}, nil)
+	ans, model, provider, err := c.ChatText(context.Background(), "sys", "what next?", 0.2)
+	if err != nil {
+		t.Fatalf("ChatText: %v", err)
+	}
+	if model != "qwen3-vl:8b" || provider != "ollama" {
+		t.Fatalf("expected qwen3-vl:8b / ollama, got %s / %s", model, provider)
+	}
+	if ans != "Focus on Cawwot Dofus next." {
+		t.Fatalf("unexpected answer: %q", ans)
+	}
+	msgs, _ := captured["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("expected 2 messages, got %d", len(msgs))
+	}
+	userMsg, _ := msgs[1].(map[string]any)
+	if _, hasImages := userMsg["images"]; hasImages {
+		t.Fatalf("expected text-only message without images field, got %+v", userMsg)
+	}
+}
+
+func TestChatTextOpenAICompat(t *testing.T) {
+	var captured map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&captured)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{
+				{"message": map[string]any{"content": "Do Almanax today."}},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(store.OllamaConfig{
+		Provider:       "openai",
+		OpenAIEndpoint: srv.URL,
+		OpenAIAPIKey:   "key",
+		OpenAIModel:    "gpt-4o-mini",
+	}, nil)
+	ans, model, provider, err := c.ChatText(context.Background(), "sys", "daily?", 0.1)
+	if err != nil {
+		t.Fatalf("ChatText openai: %v", err)
+	}
+	if model != "gpt-4o-mini" || provider != "openai" || ans != "Do Almanax today." {
+		t.Fatalf("unexpected openai text response: %s / %s / %q", model, provider, ans)
+	}
+	msgs, _ := captured["messages"].([]any)
+	userMsg, _ := msgs[1].(map[string]any)
+	if _, ok := userMsg["content"].(string); !ok {
+		t.Fatalf("expected string content for text-only openai message, got %T", userMsg["content"])
+	}
+}

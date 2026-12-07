@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -11,7 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"text/tabwriter"
+	"time"
 
+	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
 	"dofus-touch-companion/internal/importer"
@@ -63,6 +66,7 @@ func run(args []string, out io.Writer) error {
 	profSvc := profile.NewService(st)
 	econSvc := economy.NewService(st)
 	planSvc := planner.NewService(st)
+	coachSvc := coach.NewService(st, planSvc, econSvc)
 
 	var gd *data.GameData
 	loadData := func() (*data.GameData, error) {
@@ -100,7 +104,13 @@ func run(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		return runPlan(subArgs, profSvc, planSvc, loaded, out)
+		return runPlan(subArgs, *dataPath, profSvc, planSvc, loaded, out)
+	case "coach":
+		loaded, err := loadData()
+		if err != nil {
+			return err
+		}
+		return runCoach(subArgs, *dataPath, profSvc, coachSvc, loaded, out)
 	case "vision":
 		return runVision(subArgs, profSvc, out)
 	default:
@@ -120,7 +130,9 @@ Commands:
   price list                            Show server price book
   craft [-qty N] [-checklist]           Analyze lot-mix Craft ROI & shopping lists
   farm [list|log|sessions]            Rank Farm ROI spots or log/list sessions
-  plan [check <milestone> <task>]       Show progression milestone & tasks
+  plan [-mode M] [-time 30|60|120]      Show deterministic 4-track Session Brief
+  plan check|uncheck <id>               Toggle curated milestone completion
+  coach [-snapshot] "<question>"        Ask on-demand local LLM coach (qwen3-vl:8b)
   vision status                         Check Ollama / cloud vision readiness
   data [info|update|validate|enrich]    Manage offline Dofus Touch data`)
 }
@@ -633,44 +645,170 @@ func runFarm(args []string, st *store.Store, profSvc *profile.Service, econSvc *
 	return tw.Flush()
 }
 
-func runPlan(args []string, profSvc *profile.Service, planSvc *planner.Service, gd *data.GameData, out io.Writer) error {
+func runPlan(args []string, dataPath string, profSvc *profile.Service, planSvc *planner.Service, gd *data.GameData, out io.Writer) error {
 	active, err := profSvc.Active()
 	if err != nil {
 		return err
 	}
-	if len(args) > 0 && args[0] == "check" {
-		fs := flag.NewFlagSet("plan check", flag.ContinueOnError)
+	cat, catErr := planner.LoadCatalog(planner.DefaultCatalogPath(dataPath))
+
+	if len(args) > 0 && (args[0] == "check" || args[0] == "uncheck") {
+		isUncheck := args[0] == "uncheck"
+		fs := flag.NewFlagSet("plan "+args[0], flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
-		undo := fs.Bool("undo", false, "mark task incomplete")
+		undo := fs.Bool("undo", false, "mark milestone/task incomplete")
 		if err := fs.Parse(args[1:]); err != nil {
 			return err
 		}
+		completed := !isUncheck && !*undo
 		pos := fs.Args()
-		if len(pos) < 2 {
-			return fmt.Errorf("usage: dofus plan check [-undo] <milestone_id> <task_id>")
+		if len(pos) == 1 && cat != nil {
+			m, ok := cat.FindMilestone(pos[0])
+			if !ok {
+				return fmt.Errorf("milestone %q not found in catalog", pos[0])
+			}
+			if err := planSvc.ToggleMilestone(active.ID, string(m.Track), m.ID, completed); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Updated %s (%s) completed=%v\n", m.ID, m.Track, completed)
+			return nil
 		}
-		if err := planSvc.ToggleTask(active.ID, pos[0], pos[1], !*undo); err != nil {
+		if len(pos) < 2 {
+			return fmt.Errorf("usage: dofus plan %s [-undo] <milestone_id> [task_id]", args[0])
+		}
+		if err := planSvc.ToggleTask(active.ID, pos[0], pos[1], completed); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "Updated %s/%s completed=%v\n", pos[0], pos[1], !*undo)
+		fmt.Fprintf(out, "Updated %s/%s completed=%v\n", pos[0], pos[1], completed)
 		return nil
 	}
 
-	view, err := planSvc.BuildPlan(active, gd)
+	if catErr != nil {
+		// Fallback to legacy milestone view if catalog cannot be loaded.
+		view, err := planSvc.BuildPlan(active, gd)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Character: %s (Level %d) — %s (%d levels to next bracket)\n",
+			view.ProfileName, view.Level, view.MilestoneTitle, view.LevelsToNext)
+		for _, t := range view.Tasks {
+			box := "[ ]"
+			if t.Completed {
+				box = "[x]"
+			}
+			fmt.Fprintf(out, "  %s %s (%s) [%s/%s]\n", box, t.Title, t.Kind, view.MilestoneID, t.ID)
+		}
+		return nil
+	}
+
+	fs := flag.NewFlagSet("plan", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	modeFlag := fs.String("mode", "balanced", "goal mode: balanced | rush_xp | make_kamas")
+	timeFlag := fs.Int("time", 0, "session minutes: 30 | 60 | 120")
+	trackFlag := fs.String("track", "all", "track filter: all | dofus_quests | touch_accelerators | daily_checklist | gear_breakpoints")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	brief, err := planSvc.BuildSessionBrief(active, gd, cat, planner.BriefOptions{
+		GoalMode:   planner.NormalizeGoalMode(*modeFlag),
+		SessionMin: *timeFlag,
+	})
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Character: %s (Level %d) — %s (%d levels to next bracket)\n",
-		view.ProfileName, view.Level, view.MilestoneTitle, view.LevelsToNext)
-	if len(view.GearHints) > 0 {
-		fmt.Fprintf(out, "Gear hints: %s\n", strings.Join(view.GearHints, ", "))
+
+	fmt.Fprintf(out, "Session Brief — %s (Lv %d %s, %s) | mode=%s | %dm | %.2f ms\n",
+		brief.ProfileName, brief.Level, brief.Class, strings.Join(brief.Elements, "/"),
+		brief.GoalMode, brief.SessionMin, float64(brief.GeneratedInMicros)/1000.0)
+	fmt.Fprintf(out, "Progress: %d/%d milestones completed (daily date %s)\n",
+		brief.TotalCompleted, brief.TotalMilestones, brief.DailyDate)
+
+	if brief.NextGearBreakpoint != nil {
+		bp := brief.NextGearBreakpoint
+		fmt.Fprintf(out, "Next Gear Breakpoint: %s | %s | est %d k | budget gap: %d k\n",
+			bp.Title, bp.TargetAPMP, bp.LiveCost, bp.BudgetGap)
 	}
-	for _, t := range view.Tasks {
-		box := "[ ]"
-		if t.Completed {
-			box = "[x]"
+
+	fmt.Fprintf(out, "\nRecommended for this %dm session (%dm total):\n", brief.SessionMin, brief.RecommendedMin)
+	for i, r := range brief.Recommended {
+		fmt.Fprintf(out, "  %d. [%s] %s (%dm, Lv %d-%d) — %s\n",
+			i+1, r.ID, r.Title, r.EstMinutes, r.MinLevel, r.MaxLevel, r.Reason)
+	}
+
+	filterTrack := strings.ToLower(strings.TrimSpace(*trackFlag))
+	for _, tr := range brief.Tracks {
+		if filterTrack != "" && filterTrack != "all" && string(tr.ID) != filterTrack {
+			continue
 		}
-		fmt.Fprintf(out, "  %s %s (%s) [%s/%s]\n", box, t.Title, t.Kind, view.MilestoneID, t.ID)
+		fmt.Fprintf(out, "\n== %s (%d/%d) ==\n", tr.Title, tr.CompletedCount, tr.TotalCount)
+		for _, it := range tr.Items {
+			box := "[ ]"
+			if it.Completed {
+				box = "[x]"
+			}
+			extra := fmt.Sprintf("Lv %d-%d, %dm", it.MinLevel, it.MaxLevel, it.EstMinutes)
+			if it.Track == planner.TrackGearBreakpoints {
+				extra = fmt.Sprintf("Lv %d, %s, est %d k, gap %d k", it.BreakpointLevel, it.TargetAPMP, it.LiveCost, it.BudgetGap)
+			} else if it.AlmanaxOffering && it.LinkedItemName != "" {
+				extra += fmt.Sprintf(", HDV %s=%d k (%s)", it.LinkedItemName, it.LinkedItemPrice, it.LinkedItemFreshness)
+			}
+			fmt.Fprintf(out, "  %s [%s] %s (%s)\n", box, it.ID, it.Title, extra)
+		}
 	}
+	return nil
+}
+
+func runCoach(args []string, dataPath string, profSvc *profile.Service, coachSvc *coach.Service, gd *data.GameData, out io.Writer) error {
+	fs := flag.NewFlagSet("coach", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	modeFlag := fs.String("mode", "balanced", "goal mode: balanced | rush_xp | make_kamas")
+	timeFlag := fs.Int("time", 0, "session minutes: 30 | 60 | 120")
+	snapshotOnly := fs.Bool("snapshot", false, "print grounded live JSON snapshot without calling LLM")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	active, err := profSvc.Active()
+	if err != nil {
+		return err
+	}
+	cat, err := planner.LoadCatalog(planner.DefaultCatalogPath(dataPath))
+	if err != nil {
+		return err
+	}
+	opts := planner.BriefOptions{
+		GoalMode:   planner.NormalizeGoalMode(*modeFlag),
+		SessionMin: *timeFlag,
+	}
+
+	if *snapshotOnly {
+		snap, err := coachSvc.BuildSnapshot(active, gd, cat, opts)
+		if err != nil {
+			return err
+		}
+		enc := json.NewEncoder(out)
+		enc.SetIndent("", "  ")
+		return enc.Encode(snap)
+	}
+
+	question := strings.TrimSpace(strings.Join(fs.Args(), " "))
+	if question == "" {
+		return fmt.Errorf("usage: dofus coach [-mode balanced|rush_xp|make_kamas] [-time 30|60|120] [-snapshot] \"<question>\"")
+	}
+
+	cfg, err := profSvc.Settings()
+	if err != nil {
+		return err
+	}
+	vc := vision.NewClient(cfg.Ollama, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+
+	resp, err := coachSvc.Ask(ctx, vc, active, gd, cat, opts, question)
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "Coach (%s via %s, %d ms):\n%s\n", resp.Model, resp.Provider, resp.LatencyMs, resp.Answer)
 	return nil
 }

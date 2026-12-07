@@ -203,25 +203,40 @@ func (c *Client) AnalyzeImage(ctx context.Context, pngBytes []byte, prompt strin
 func (c *Client) analyzeWithSchema(ctx context.Context, pngBytes []byte, systemPrompt, userPrompt string, schema map[string]any) (raw string, model string, provider string, err error) {
 	b64 := base64.StdEncoding.EncodeToString(pngBytes)
 	if strings.ToLower(strings.TrimSpace(c.cfg.Provider)) == "openai" {
-		raw, err = c.callOpenAICompat(ctx, b64, systemPrompt, userPrompt, schema)
+		raw, err = c.callOpenAICompat(ctx, b64, systemPrompt, userPrompt, schema, 0)
 		return raw, c.cfg.OpenAIModel, "openai", err
 	}
-	raw, err = c.callOllama(ctx, b64, systemPrompt, userPrompt, schema)
+	raw, err = c.callOllama(ctx, b64, systemPrompt, userPrompt, schema, 0)
 	return raw, c.cfg.VisionModel, "ollama", err
 }
 
-func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any) (string, error) {
+// ChatText runs text-only inference reusing the configured vision model (e.g. qwen3-vl:8b)
+// so no extra model download or VRAM swap is required.
+func (c *Client) ChatText(ctx context.Context, systemPrompt, userPrompt string, temperature float64) (content string, model string, provider string, err error) {
+	if strings.ToLower(strings.TrimSpace(c.cfg.Provider)) == "openai" {
+		raw, err := c.callOpenAICompat(ctx, "", systemPrompt, userPrompt, nil, temperature)
+		return raw, c.cfg.OpenAIModel, "openai", err
+	}
+	raw, err := c.callOllama(ctx, "", systemPrompt, userPrompt, nil, temperature)
+	return raw, c.cfg.VisionModel, "ollama", err
+}
+
+func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any, temperature float64) (string, error) {
+	userMsg := map[string]any{"role": "user", "content": userPrompt}
+	if b64 != "" {
+		userMsg["images"] = []string{b64}
+	}
 	payload := map[string]any{
 		"model":      c.cfg.VisionModel,
 		"think":      false,
 		"stream":     false,
 		"keep_alive": c.cfg.KeepAlive,
 		"options": map[string]any{
-			"temperature": 0,
+			"temperature": temperature,
 		},
 		"messages": []map[string]any{
 			{"role": "system", "content": systemPrompt},
-			{"role": "user", "content": userPrompt, "images": []string{b64}},
+			userMsg,
 		},
 	}
 	if schema != nil {
@@ -262,22 +277,26 @@ func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt s
 	return strings.TrimSpace(parsed.Message.Content), nil
 }
 
-func (c *Client) callOpenAICompat(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any) (string, error) {
+func (c *Client) callOpenAICompat(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any, temperature float64) (string, error) {
 	if strings.TrimSpace(c.cfg.OpenAIAPIKey) == "" {
 		return "", fmt.Errorf("openai_api_key is required for cloud vision fallback")
 	}
+	userMsg := map[string]any{"role": "user", "content": userPrompt}
+	if b64 != "" {
+		userMsg = map[string]any{
+			"role": "user",
+			"content": []map[string]any{
+				{"type": "text", "text": userPrompt},
+				{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + b64}},
+			},
+		}
+	}
 	payload := map[string]any{
 		"model":       c.cfg.OpenAIModel,
-		"temperature": 0,
+		"temperature": temperature,
 		"messages": []map[string]any{
 			{"role": "system", "content": systemPrompt},
-			{
-				"role": "user",
-				"content": []map[string]any{
-					{"type": "text", "text": userPrompt},
-					{"type": "image_url", "image_url": map[string]string{"url": "data:image/png;base64," + b64}},
-				},
-			},
+			userMsg,
 		},
 	}
 	if schema != nil {

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
 	"dofus-touch-companion/internal/emu"
@@ -27,6 +28,8 @@ type App struct {
 	profiles *profile.Service
 	economy  *economy.Service
 	planner  *planner.Service
+	catalog  *planner.Catalog
+	coach    *coach.Service
 	hdvQueue *economy.HDVQueue
 
 	hotkeys *hotkeyManager
@@ -38,13 +41,18 @@ type App struct {
 }
 
 func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
+	cat, _ := planner.LoadCatalog(planner.DefaultCatalogPath(""))
+	pl := planner.NewService(st)
+	ec := economy.NewService(st)
 	a := &App{
 		emu:      e,
 		store:    st,
 		data:     gd,
 		profiles: profile.NewService(st),
-		economy:  economy.NewService(st),
-		planner:  planner.NewService(st),
+		economy:  ec,
+		planner:  pl,
+		catalog:  cat,
+		coach:    coach.NewService(st, pl, ec),
 	}
 	a.hdvQueue = economy.NewHDVQueue(a.economy, func(snap economy.HDVQueueSnapshot) {
 		if a.ctx != nil {
@@ -501,6 +509,74 @@ func (a *App) ToggleMilestoneTask(milestoneID, taskID string, completed bool) er
 		return err
 	}
 	return a.planner.ToggleTask(p.ID, milestoneID, taskID, completed)
+}
+
+func (a *App) ensureCatalog() (*planner.Catalog, error) {
+	if a.catalog != nil {
+		return a.catalog, nil
+	}
+	cat, err := planner.LoadCatalog(planner.DefaultCatalogPath(""))
+	if err != nil {
+		return nil, err
+	}
+	a.catalog = cat
+	return cat, nil
+}
+
+func (a *App) GetSessionBrief(goalMode string, sessionMin int) (planner.SessionBrief, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return planner.SessionBrief{}, err
+	}
+	cat, err := a.ensureCatalog()
+	if err != nil {
+		return planner.SessionBrief{}, err
+	}
+	return a.planner.BuildSessionBrief(p, a.data, cat, planner.BriefOptions{
+		GoalMode:   planner.NormalizeGoalMode(goalMode),
+		SessionMin: sessionMin,
+	})
+}
+
+func (a *App) ToggleCuratedMilestone(track, milestoneID string, completed bool) error {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return err
+	}
+	return a.planner.ToggleMilestone(p.ID, track, milestoneID, completed)
+}
+
+func (a *App) GetCoachSnapshot(goalMode string, sessionMin int) (coach.Snapshot, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return coach.Snapshot{}, err
+	}
+	cat, err := a.ensureCatalog()
+	if err != nil {
+		return coach.Snapshot{}, err
+	}
+	return a.coach.BuildSnapshot(p, a.data, cat, planner.BriefOptions{
+		GoalMode:   planner.NormalizeGoalMode(goalMode),
+		SessionMin: sessionMin,
+	})
+}
+
+func (a *App) AskCoach(question, goalMode string, sessionMin int) (coach.Response, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return coach.Response{}, err
+	}
+	cat, err := a.ensureCatalog()
+	if err != nil {
+		return coach.Response{}, err
+	}
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	return a.coach.Ask(ctx, vc, p, a.data, cat, planner.BriefOptions{
+		GoalMode:   planner.NormalizeGoalMode(goalMode),
+		SessionMin: sessionMin,
+	}, question)
 }
 
 // --- Build ---

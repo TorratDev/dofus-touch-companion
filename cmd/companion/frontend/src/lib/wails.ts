@@ -287,6 +287,134 @@ export interface PlanView {
   total_count: number;
 }
 
+export type GoalMode = 'balanced' | 'rush_xp' | 'make_kamas';
+
+export type TrackID = 'dofus_quests' | 'touch_accelerators' | 'daily_checklist' | 'gear_breakpoints';
+
+export interface MilestoneStatus {
+  id: string;
+  track: TrackID;
+  title: string;
+  description: string;
+  min_level: number;
+  max_level: number;
+  est_minutes: number;
+  xp_weight: number;
+  kamas_weight: number;
+  priority: number;
+  prerequisites?: string[];
+  repeatable?: string;
+  almanax_offering?: boolean;
+  reward_kamas?: number;
+  breakpoint_level?: number;
+  gear_sets?: string[];
+  target_ap_mp?: string;
+  estimated_cost?: number;
+  linked_items?: string[];
+  tags?: string[];
+  rewards?: string[];
+  completed: boolean;
+  unlocked: boolean;
+  score: number;
+  reason?: string;
+  live_cost?: number;
+  budget_gap?: number;
+  linked_item_name?: string;
+  linked_item_price?: number;
+  linked_item_freshness?: string;
+  class_tip?: string;
+}
+
+export interface TrackGroup {
+  id: TrackID;
+  title: string;
+  description: string;
+  completed_count: number;
+  total_count: number;
+  items: MilestoneStatus[];
+}
+
+export interface SessionBrief {
+  profile_id: number;
+  profile_name: string;
+  class: string;
+  elements: string[];
+  level: number;
+  budget: number;
+  goal_mode: GoalMode;
+  session_min: number;
+  daily_date: string;
+  generated_in_micros: number;
+  recommended: MilestoneStatus[];
+  recommended_min: number;
+  tracks: TrackGroup[];
+  next_gear_breakpoint?: MilestoneStatus;
+  total_completed: number;
+  total_milestones: number;
+}
+
+export interface CoachSnapshot {
+  generated_at: string;
+  profile: {
+    name: string;
+    class: string;
+    elements: string[];
+    level: number;
+    server: string;
+    budget: number;
+    playtime_min: number;
+    professions?: string[];
+    wisdom: number;
+    prospection: number;
+    bonus_pack: boolean;
+  };
+  goal_mode: GoalMode;
+  session_min: number;
+  unchecked_milestones: {
+    id: string;
+    track: TrackID;
+    title: string;
+    min_level: number;
+    max_level: number;
+    est_minutes: number;
+    reason?: string;
+  }[];
+  top_fresh_crafts: {
+    result_name: string;
+    profession: string;
+    net_profit: number;
+    roi_percent: number;
+    capital_required: number;
+    freshness: string;
+  }[];
+  top_farm_spots: {
+    zone_name: string;
+    level_range: string;
+    kamas_per_hr: number;
+    xp_per_hr: number;
+    price_source: string;
+    speed_source: string;
+    key_drops?: string[];
+    in_bracket: boolean;
+  }[];
+  next_gear_breakpoint?: {
+    breakpoint_level: number;
+    title: string;
+    gear_sets?: string[];
+    target_ap_mp?: string;
+    estimated_cost: number;
+    budget_gap: number;
+  };
+}
+
+export interface CoachResponse {
+  answer: string;
+  model: string;
+  provider: string;
+  latency_ms: number;
+  snapshot: CoachSnapshot;
+}
+
 export interface GoalBuild {
   id: number;
   profile_id: number;
@@ -381,6 +509,14 @@ export const api = {
   getPlan: () => call<PlanView>('GetPlan'),
   toggleMilestoneTask: (milestoneID: string, taskID: string, completed: boolean) =>
     call<void>('ToggleMilestoneTask', milestoneID, taskID, completed),
+  getSessionBrief: (goalMode: GoalMode, sessionMin: number) =>
+    call<SessionBrief>('GetSessionBrief', goalMode, sessionMin),
+  toggleCuratedMilestone: (track: TrackID, milestoneID: string, completed: boolean) =>
+    call<void>('ToggleCuratedMilestone', track, milestoneID, completed),
+  getCoachSnapshot: (goalMode: GoalMode, sessionMin: number) =>
+    call<CoachSnapshot>('GetCoachSnapshot', goalMode, sessionMin),
+  askCoach: (question: string, goalMode: GoalMode, sessionMin: number) =>
+    call<CoachResponse>('AskCoach', question, goalMode, sessionMin),
 
   listGoalBuilds: () => call<GoalBuild[]>('ListGoalBuilds'),
   saveGoalBuild: (gb: GoalBuild) => call<GoalBuild>('SaveGoalBuild', gb),
