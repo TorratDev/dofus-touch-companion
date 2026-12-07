@@ -514,6 +514,56 @@ export interface BuildShoppingList {
   missing_prices: string[];
 }
 
+export interface ConditionViolation {
+  slot: string;
+  item_name: string;
+  kind: 'level' | 'class' | 'trophy_set_bonus' | 'min_stat' | 'max_stat' | string;
+  message: string;
+}
+
+export interface BuildEval {
+  total_stats: Record<string, number>;
+  item_stats: Record<string, number>;
+  set_bonuses: Record<string, number>;
+  set_counts: Record<string, number>;
+  active_set_bonuses: Record<string, Record<string, number>>;
+  total_set_bonus_count: number;
+}
+
+export interface UpgradeSuggestion {
+  slot: string;
+  slot_label: string;
+  current_item: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_level: number;
+  cost: number;
+  cost_source: 'buy' | 'craft' | 'unknown' | string;
+  missing_price: boolean;
+  net_stat_delta: Record<string, number>;
+  set_bonus_delta: Record<string, number>;
+  score_delta: number;
+  roi_per_100k: number;
+  safe: boolean;
+  breaks_set_ap: boolean;
+  breaks_set_mp: boolean;
+  warnings?: string[];
+  violations?: ConditionViolation[];
+}
+
+export interface UpgradeReport {
+  build_id: number;
+  build_name: string;
+  server: string;
+  profile_level: number;
+  profile_class: string;
+  budget: number;
+  current_eval: BuildEval;
+  current_violations?: ConditionViolation[];
+  suggestions: UpgradeSuggestion[];
+  rejected_count: number;
+}
+
 interface WailsWindow extends Window {
   go?: {
     main?: {
@@ -722,4 +772,8 @@ export const api = {
     call<BuildShoppingList>('SetBuildSlotMode', buildID, slot, mode),
   feedBuildMissingToWatchlist: (buildID: number) =>
     call<string[]>('FeedBuildMissingToWatchlist', buildID),
+  findBuildUpgrades: (buildID: number, slot: string, maxBudget: number, includeUnsafe: boolean) =>
+    call<UpgradeReport>('FindBuildUpgrades', buildID, slot, maxBudget, includeUnsafe),
+  applyBuildUpgrade: (buildID: number, slot: string, itemName: string) =>
+    call<BuildShoppingList>('ApplyBuildUpgrade', buildID, slot, itemName),
 };

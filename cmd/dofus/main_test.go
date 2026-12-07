@@ -81,4 +81,7 @@ func TestCLIEndToEnd(t *testing.T) {
 	if out := runCmd("build", "feed-hdv", "1"); !strings.Contains(out, "HDV watchlist") {
 		t.Fatalf("unexpected build feed-hdv output: %s", out)
 	}
+	if out := runCmd("build", "upgrades", "1"); !strings.Contains(out, "Upgrades for Build #1") {
+		t.Fatalf("unexpected build upgrades output: %s", out)
+	}
 }
