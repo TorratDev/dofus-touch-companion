@@ -163,3 +163,76 @@ func TestStoreMigrationsAndMultiCharacterProfiles(t *testing.T) {
 		t.Fatalf("ListPinnedCaptures after unpin = %+v, err=%v", pinned2, err)
 	}
 }
+
+func TestGoalBuildPinOwnedModesAndWatchlist(t *testing.T) {
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer s.Close()
+
+	p, err := s.CreateProfile(Profile{Name: "Builder", Class: "Cra", Level: 60, Server: "Talok"})
+	if err != nil {
+		t.Fatalf("CreateProfile: %v", err)
+	}
+
+	b1, err := s.SaveGoalBuild(GoalBuild{
+		ProfileID:     p.ID,
+		Name:          "Lv60 Set",
+		TargetLevel:   60,
+		Slots:         map[string]string{"hat": "Royal Gobball Headgear", "cape": "Gobball Cape"},
+		OwnedSlots:    map[string]bool{"hat": true},
+		ModeOverrides: map[string]string{"cape": "buy"},
+	})
+	if err != nil {
+		t.Fatalf("SaveGoalBuild b1: %v", err)
+	}
+	b2, err := s.SaveGoalBuild(GoalBuild{
+		ProfileID:   p.ID,
+		Name:        "Lv105 Set",
+		TargetLevel: 105,
+		Slots:       map[string]string{"hat": "White Rat Mask"},
+	})
+	if err != nil {
+		t.Fatalf("SaveGoalBuild b2: %v", err)
+	}
+
+	got1, ok, err := s.GetGoalBuild(p.ID, b1.ID)
+	if err != nil || !ok {
+		t.Fatalf("GetGoalBuild: ok=%v err=%v", ok, err)
+	}
+	if !got1.OwnedSlots["hat"] || got1.ModeOverrides["cape"] != "buy" {
+		t.Fatalf("expected owned/mode persisted, got %+v", got1)
+	}
+
+	if err := s.PinGoalBuild(p.ID, b1.ID); err != nil {
+		t.Fatalf("PinGoalBuild b1: %v", err)
+	}
+	if err := s.PinGoalBuild(p.ID, b2.ID); err != nil {
+		t.Fatalf("PinGoalBuild b2: %v", err)
+	}
+
+	pinned, ok, err := s.GetPinnedGoalBuild(p.ID)
+	if err != nil || !ok || pinned.ID != b2.ID {
+		t.Fatalf("expected b2 pinned, got %+v (ok=%v err=%v)", pinned, ok, err)
+	}
+	builds, err := s.ListGoalBuilds(p.ID)
+	if err != nil || len(builds) != 2 {
+		t.Fatalf("ListGoalBuilds: %v", err)
+	}
+	if !builds[0].IsPinned || builds[0].ID != b2.ID || builds[1].IsPinned {
+		t.Fatalf("expected only b2 pinned and ordered first, got %+v", builds)
+	}
+
+	added, err := s.AddToWatchlist(p.ID, []string{"Gobball Wool", "gobball wool", "Ash Wood"})
+	if err != nil {
+		t.Fatalf("AddToWatchlist: %v", err)
+	}
+	if len(added) != 2 {
+		t.Fatalf("expected 2 unique items added, got %v", added)
+	}
+	added2, err := s.AddToWatchlist(p.ID, []string{"Ash Wood"})
+	if err != nil || len(added2) != 0 {
+		t.Fatalf("expected 0 duplicate items added, got %v (err=%v)", added2, err)
+	}
+}

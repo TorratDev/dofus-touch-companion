@@ -287,3 +287,54 @@ func TestExtractFightDungeonKeepAliveAndThinkFalse(t *testing.T) {
 		t.Fatalf("unexpected ExtractFight result: %+v", res)
 	}
 }
+
+func TestExtractEquipmentOllamaAndOpenAI(t *testing.T) {
+	ollamaSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/chat" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]any{
+				"content": `{"slots":[{"slot":"hat","name":"Royal Gobball Headgear","confidence":0.95},{"slot":"cape","name":"Gobball Cape","confidence":0.91}]}`,
+			},
+		})
+	}))
+	defer ollamaSrv.Close()
+
+	c := NewClient(store.OllamaConfig{Endpoint: ollamaSrv.URL}, nil)
+	res, err := c.ExtractEquipment(context.Background(), makeTestPNG(32, 32))
+	if err != nil {
+		t.Fatalf("ExtractEquipment ollama: %v", err)
+	}
+	if res.Provider != "ollama" || len(res.Slots) != 2 || res.Slots[0].Name != "Royal Gobball Headgear" {
+		t.Fatalf("unexpected ollama equipment extraction: %+v", res)
+	}
+
+	openaiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/chat/completions" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{
+				{"message": map[string]any{"content": `{"slots":[{"slot":"amulet","name":"Coco Blop Amulet"}]}`}},
+			},
+		})
+	}))
+	defer openaiSrv.Close()
+
+	c2 := NewClient(store.OllamaConfig{
+		Provider:       "openai",
+		OpenAIEndpoint: openaiSrv.URL,
+		OpenAIAPIKey:   "key",
+		OpenAIModel:    "gpt-4o-mini",
+	}, nil)
+	res2, err := c2.ExtractEquipment(context.Background(), makeTestPNG(32, 32))
+	if err != nil {
+		t.Fatalf("ExtractEquipment openai: %v", err)
+	}
+	if res2.Provider != "openai" || len(res2.Slots) != 1 || res2.Slots[0].Slot != "amulet" {
+		t.Fatalf("unexpected openai equipment extraction: %+v", res2)
+	}
+}

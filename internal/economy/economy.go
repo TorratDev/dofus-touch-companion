@@ -412,6 +412,23 @@ func (s *Service) BuildPriceCheckChecklist(p store.Profile, gd *data.GameData) (
 		}
 	}
 
+	for _, w := range p.Watchlist {
+		w = strings.TrimSpace(w)
+		if w == "" {
+			continue
+		}
+		itemID := 0
+		itemName := w
+		if it, ok := gd.FindItem(w); ok {
+			itemID = it.ID
+			itemName = it.Name
+		}
+		consider(itemID, itemName, "Watchlist")
+		if a, exists := items[strings.ToLower(itemName)]; exists {
+			a.priority = true
+		}
+	}
+
 	out := make([]PriceCheckItem, 0, len(items))
 	for _, a := range items {
 		profs := make([]string, 0, len(a.profs))

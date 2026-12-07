@@ -94,14 +94,17 @@ type MilestoneCheck struct {
 
 // GoalBuild stores a target gear set for a profile.
 type GoalBuild struct {
-	ID          int64             `json:"id"`
-	ProfileID   int64             `json:"profile_id"`
-	Name        string            `json:"name"`
-	TargetLevel int               `json:"target_level"`
-	Slots       map[string]string `json:"slots"`
-	Notes       string            `json:"notes"`
-	CreatedAt   string            `json:"created_at"`
-	UpdatedAt   string            `json:"updated_at"`
+	ID            int64             `json:"id"`
+	ProfileID     int64             `json:"profile_id"`
+	Name          string            `json:"name"`
+	TargetLevel   int               `json:"target_level"`
+	Slots         map[string]string `json:"slots"`
+	OwnedSlots    map[string]bool   `json:"owned_slots"`
+	ModeOverrides map[string]string `json:"mode_overrides"`
+	IsPinned      bool              `json:"is_pinned"`
+	Notes         string            `json:"notes"`
+	CreatedAt     string            `json:"created_at"`
+	UpdatedAt     string            `json:"updated_at"`
 }
 
 // HDVCropBox defines normalized or pixel crop coordinates for future HDV OCR.
@@ -578,15 +581,27 @@ func (s *Store) SaveGoalBuild(gb GoalBuild) (GoalBuild, error) {
 	if gb.Slots == nil {
 		gb.Slots = map[string]string{}
 	}
+	if gb.OwnedSlots == nil {
+		gb.OwnedSlots = map[string]bool{}
+	}
+	if gb.ModeOverrides == nil {
+		gb.ModeOverrides = map[string]string{}
+	}
 	slotsRaw, _ := json.Marshal(gb.Slots)
+	ownedRaw, _ := json.Marshal(gb.OwnedSlots)
+	modesRaw, _ := json.Marshal(gb.ModeOverrides)
+	pinnedInt := 0
+	if gb.IsPinned {
+		pinnedInt = 1
+	}
 	now := nowUTC()
 	gb.UpdatedAt = now
 	if gb.ID == 0 {
 		gb.CreatedAt = now
 		res, err := s.db.Exec(
-			`INSERT INTO goal_builds (profile_id, name, target_level, slots_json, notes, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			gb.ProfileID, gb.Name, gb.TargetLevel, string(slotsRaw), gb.Notes, gb.CreatedAt, gb.UpdatedAt,
+			`INSERT INTO goal_builds (profile_id, name, target_level, slots_json, owned_slots_json, mode_overrides_json, is_pinned, notes, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			gb.ProfileID, gb.Name, gb.TargetLevel, string(slotsRaw), string(ownedRaw), string(modesRaw), pinnedInt, gb.Notes, gb.CreatedAt, gb.UpdatedAt,
 		)
 		if err != nil {
 			return GoalBuild{}, err
@@ -595,17 +610,44 @@ func (s *Store) SaveGoalBuild(gb GoalBuild) (GoalBuild, error) {
 		return gb, nil
 	}
 	_, err := s.db.Exec(
-		`UPDATE goal_builds SET name=?, target_level=?, slots_json=?, notes=?, updated_at=? WHERE id=? AND profile_id=?`,
-		gb.Name, gb.TargetLevel, string(slotsRaw), gb.Notes, gb.UpdatedAt, gb.ID, gb.ProfileID,
+		`UPDATE goal_builds SET name=?, target_level=?, slots_json=?, owned_slots_json=?, mode_overrides_json=?, is_pinned=?, notes=?, updated_at=? WHERE id=? AND profile_id=?`,
+		gb.Name, gb.TargetLevel, string(slotsRaw), string(ownedRaw), string(modesRaw), pinnedInt, gb.Notes, gb.UpdatedAt, gb.ID, gb.ProfileID,
 	)
 	return gb, err
+}
+
+func scanGoalBuild(scanner interface{ Scan(dest ...any) error }) (GoalBuild, error) {
+	var gb GoalBuild
+	var slotsRaw, ownedRaw, modesRaw string
+	var pinnedInt int
+	if err := scanner.Scan(
+		&gb.ID, &gb.ProfileID, &gb.Name, &gb.TargetLevel,
+		&slotsRaw, &ownedRaw, &modesRaw, &pinnedInt,
+		&gb.Notes, &gb.CreatedAt, &gb.UpdatedAt,
+	); err != nil {
+		return GoalBuild{}, err
+	}
+	_ = json.Unmarshal([]byte(slotsRaw), &gb.Slots)
+	if gb.Slots == nil {
+		gb.Slots = map[string]string{}
+	}
+	_ = json.Unmarshal([]byte(ownedRaw), &gb.OwnedSlots)
+	if gb.OwnedSlots == nil {
+		gb.OwnedSlots = map[string]bool{}
+	}
+	_ = json.Unmarshal([]byte(modesRaw), &gb.ModeOverrides)
+	if gb.ModeOverrides == nil {
+		gb.ModeOverrides = map[string]string{}
+	}
+	gb.IsPinned = pinnedInt != 0
+	return gb, nil
 }
 
 // ListGoalBuilds returns all goal builds for a profile.
 func (s *Store) ListGoalBuilds(profileID int64) ([]GoalBuild, error) {
 	rows, err := s.db.Query(
-		`SELECT id, profile_id, name, target_level, slots_json, notes, created_at, updated_at
-		 FROM goal_builds WHERE profile_id = ? ORDER BY id DESC`,
+		`SELECT id, profile_id, name, target_level, slots_json, owned_slots_json, mode_overrides_json, is_pinned, notes, created_at, updated_at
+		 FROM goal_builds WHERE profile_id = ? ORDER BY is_pinned DESC, id DESC`,
 		profileID,
 	)
 	if err != nil {
@@ -614,18 +656,114 @@ func (s *Store) ListGoalBuilds(profileID int64) ([]GoalBuild, error) {
 	defer rows.Close()
 	out := []GoalBuild{}
 	for rows.Next() {
-		var gb GoalBuild
-		var slotsRaw string
-		if err := rows.Scan(&gb.ID, &gb.ProfileID, &gb.Name, &gb.TargetLevel, &slotsRaw, &gb.Notes, &gb.CreatedAt, &gb.UpdatedAt); err != nil {
+		gb, err := scanGoalBuild(rows)
+		if err != nil {
 			return nil, err
-		}
-		_ = json.Unmarshal([]byte(slotsRaw), &gb.Slots)
-		if gb.Slots == nil {
-			gb.Slots = map[string]string{}
 		}
 		out = append(out, gb)
 	}
 	return out, rows.Err()
+}
+
+// GetGoalBuild returns a single goal build by profile and build ID.
+func (s *Store) GetGoalBuild(profileID, id int64) (GoalBuild, bool, error) {
+	row := s.db.QueryRow(
+		`SELECT id, profile_id, name, target_level, slots_json, owned_slots_json, mode_overrides_json, is_pinned, notes, created_at, updated_at
+		 FROM goal_builds WHERE profile_id = ? AND id = ?`,
+		profileID, id,
+	)
+	gb, err := scanGoalBuild(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return GoalBuild{}, false, nil
+	}
+	if err != nil {
+		return GoalBuild{}, false, err
+	}
+	return gb, true, nil
+}
+
+// GetPinnedGoalBuild returns the currently pinned goal build for a profile, if any.
+func (s *Store) GetPinnedGoalBuild(profileID int64) (GoalBuild, bool, error) {
+	row := s.db.QueryRow(
+		`SELECT id, profile_id, name, target_level, slots_json, owned_slots_json, mode_overrides_json, is_pinned, notes, created_at, updated_at
+		 FROM goal_builds WHERE profile_id = ? AND is_pinned = 1 ORDER BY id DESC LIMIT 1`,
+		profileID,
+	)
+	gb, err := scanGoalBuild(row)
+	if errors.Is(err, sql.ErrNoRows) {
+		return GoalBuild{}, false, nil
+	}
+	if err != nil {
+		return GoalBuild{}, false, err
+	}
+	return gb, true, nil
+}
+
+// PinGoalBuild marks a single goal build as active/pinned for a profile (or unpins all when buildID <= 0).
+func (s *Store) PinGoalBuild(profileID, buildID int64) error {
+	if profileID <= 0 {
+		return errors.New("profile_id is required")
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE goal_builds SET is_pinned = 0 WHERE profile_id = ?`, profileID); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	if buildID > 0 {
+		res, err := tx.Exec(
+			`UPDATE goal_builds SET is_pinned = 1, updated_at = ? WHERE id = ? AND profile_id = ?`,
+			nowUTC(), buildID, profileID,
+		)
+		if err != nil {
+			_ = tx.Rollback()
+			return err
+		}
+		n, _ := res.RowsAffected()
+		if n == 0 {
+			_ = tx.Rollback()
+			return fmt.Errorf("goal build %d not found for profile %d", buildID, profileID)
+		}
+	}
+	return tx.Commit()
+}
+
+// AddToWatchlist appends missing item names to a profile's HDV watchlist (case-insensitive deduplicated)
+// and returns the newly added item names.
+func (s *Store) AddToWatchlist(profileID int64, items []string) ([]string, error) {
+	p, err := s.GetProfile(profileID)
+	if err != nil {
+		return nil, err
+	}
+	existing := make(map[string]bool, len(p.Watchlist))
+	for _, w := range p.Watchlist {
+		if key := strings.ToLower(strings.TrimSpace(w)); key != "" {
+			existing[key] = true
+		}
+	}
+	var added []string
+	for _, item := range items {
+		trimmed := strings.TrimSpace(item)
+		if trimmed == "" {
+			continue
+		}
+		key := strings.ToLower(trimmed)
+		if existing[key] {
+			continue
+		}
+		existing[key] = true
+		p.Watchlist = append(p.Watchlist, trimmed)
+		added = append(added, trimmed)
+	}
+	if len(added) == 0 {
+		return []string{}, nil
+	}
+	if _, err := s.UpdateProfile(p); err != nil {
+		return nil, err
+	}
+	return added, nil
 }
 
 // DeleteGoalBuild removes a goal build by ID.
