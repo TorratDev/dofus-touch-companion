@@ -22,6 +22,7 @@ const (
 	SettingHotkeys         = "hotkeys"
 	SettingOllamaConfig    = "ollama_config"
 	SettingAlwaysOnTop     = "always_on_top"
+	SettingPinnedCaptures  = "pinned_captures"
 )
 
 // Profile represents a Dofus Touch character profile.
@@ -719,4 +720,69 @@ func (s *Store) SaveAppSettings(cfg AppSettings) error {
 		topVal = "true"
 	}
 	return s.SetSetting(SettingAlwaysOnTop, topVal)
+}
+
+// ListPinnedCaptures returns the sorted list of pinned capture filenames.
+func (s *Store) ListPinnedCaptures() ([]string, error) {
+	raw, ok, err := s.GetSetting(SettingPinnedCaptures)
+	if err != nil {
+		return nil, err
+	}
+	if !ok || strings.TrimSpace(raw) == "" {
+		return []string{}, nil
+	}
+	var list []string
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		return []string{}, nil
+	}
+	seen := make(map[string]bool, len(list))
+	out := make([]string, 0, len(list))
+	for _, name := range list {
+		name = filepath.Base(strings.TrimSpace(name))
+		if name == "" || name == "." || name == ".." || seen[name] {
+			continue
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	return out, nil
+}
+
+// SetCapturePinned adds or removes a capture filename from the pinned captures set.
+func (s *Store) SetCapturePinned(filename string, pinned bool) error {
+	name := filepath.Base(strings.TrimSpace(filename))
+	if name == "" || name == "." || name == ".." {
+		return errors.New("capture filename is required")
+	}
+	current, err := s.ListPinnedCaptures()
+	if err != nil {
+		return err
+	}
+	set := make(map[string]bool, len(current)+1)
+	for _, item := range current {
+		set[item] = true
+	}
+	if pinned {
+		set[name] = true
+	} else {
+		delete(set, name)
+	}
+	updated := make([]string, 0, len(set))
+	for item := range set {
+		updated = append(updated, item)
+	}
+	sortStrings(updated)
+	b, err := json.Marshal(updated)
+	if err != nil {
+		return err
+	}
+	return s.SetSetting(SettingPinnedCaptures, string(b))
+}
+
+func sortStrings(ss []string) {
+	for i := 1; i < len(ss); i++ {
+		for j := i; j > 0 && ss[j] < ss[j-1]; j-- {
+			ss[j], ss[j-1] = ss[j-1], ss[j]
+		}
+	}
 }

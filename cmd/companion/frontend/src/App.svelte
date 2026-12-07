@@ -77,6 +77,9 @@
       eventsOn('hotkey:triggered', (payload) => {
         const p = payload as { kind?: string; screenshot?: string; error?: string };
         toast = p.error ? `Hotkey error: ${p.error}` : `Hotkey (${p.kind}): saved ${p.screenshot}`;
+        if (!p.error && p.kind === 'fight') {
+          activeTab = 'fight';
+        }
         setTimeout(() => (toast = ''), 3500);
       })
     );
@@ -135,7 +138,10 @@
         }}
       />
     {:else if activeTab === 'fight'}
-      <FightTab screenshots={emuStatus.screenshots || []} />
+      <FightTab
+        {activeProfile}
+        fightHotkey={settings?.hotkeys.fight_screenshot ?? 'Ctrl+Shift+F'}
+      />
     {:else if activeTab === 'plan'}
       <PlanTab />
     {:else if activeTab === 'build'}

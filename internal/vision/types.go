@@ -69,3 +69,56 @@ var HDVJSONSchema = map[string]any{
 	},
 	"required": []string{"view_type", "items"},
 }
+
+// FightViewType identifies the Dofus Touch combat/map screen layout detected by vision extraction.
+type FightViewType string
+
+const (
+	FightViewMobTooltip     FightViewType = "mob_tooltip"
+	FightViewCombatTimeline FightViewType = "combat_timeline"
+	FightViewUnknown        FightViewType = "unknown"
+)
+
+// FightDetectedMonster is a single monster entry extracted from a fight screenshot.
+type FightDetectedMonster struct {
+	Name       string  `json:"name"`
+	Level      int     `json:"level,omitempty"`
+	Count      int     `json:"count,omitempty"`
+	Confidence float64 `json:"confidence,omitempty"`
+}
+
+// FightExtraction is the structured JSON output returned by the vision model for a fight screenshot.
+type FightExtraction struct {
+	ViewType   FightViewType          `json:"view_type"`
+	Monsters   []FightDetectedMonster `json:"monsters"`
+	RawJSON    string                 `json:"raw_json,omitempty"`
+	Model      string                 `json:"model,omitempty"`
+	Provider   string                 `json:"provider,omitempty"`
+	DurationMs int64                  `json:"duration_ms,omitempty"`
+	KeepAlive  string                 `json:"keep_alive,omitempty"`
+}
+
+// FightJSONSchema enforces strict structured JSON output for Dofus Touch fight extraction.
+var FightJSONSchema = map[string]any{
+	"type": "object",
+	"properties": map[string]any{
+		"view_type": map[string]any{
+			"type": "string",
+			"enum": []string{"mob_tooltip", "combat_timeline", "unknown"},
+		},
+		"monsters": map[string]any{
+			"type": "array",
+			"items": map[string]any{
+				"type": "object",
+				"properties": map[string]any{
+					"name":       map[string]any{"type": "string"},
+					"level":      map[string]any{"type": "integer"},
+					"count":      map[string]any{"type": "integer"},
+					"confidence": map[string]any{"type": "number"},
+				},
+				"required": []string{"name"},
+			},
+		},
+	},
+	"required": []string{"view_type", "monsters"},
+}

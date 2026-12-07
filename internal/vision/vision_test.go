@@ -256,3 +256,34 @@ func TestChatTextOpenAICompat(t *testing.T) {
 		t.Fatalf("expected string content for text-only openai message, got %T", userMsg["content"])
 	}
 }
+
+func TestExtractFightDungeonKeepAliveAndThinkFalse(t *testing.T) {
+	var captured map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&captured)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]any{
+				"content": `{"view_type":"mob_tooltip","monsters":[{"name":"Ancestral Treechnid","level":110,"count":1,"confidence":0.95}]}`,
+			},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(store.OllamaConfig{Endpoint: srv.URL, VisionModel: "qwen3-vl:8b", KeepAlive: "2m"}, nil)
+	res, err := c.ExtractFight(context.Background(), []byte("\x89PNG\r\n\x1a\nfake"), "10m")
+	if err != nil {
+		t.Fatalf("ExtractFight: %v", err)
+	}
+	if captured["think"] != false {
+		t.Fatalf("expected think=false, got %v", captured["think"])
+	}
+	if captured["keep_alive"] != "10m" {
+		t.Fatalf("expected keep_alive=10m, got %v", captured["keep_alive"])
+	}
+	if captured["format"] == nil {
+		t.Fatalf("expected FightJSONSchema format in Ollama request")
+	}
+	if res.ViewType != FightViewMobTooltip || len(res.Monsters) != 1 || res.Monsters[0].Name != "Ancestral Treechnid" || res.KeepAlive != "10m" {
+		t.Fatalf("unexpected ExtractFight result: %+v", res)
+	}
+}

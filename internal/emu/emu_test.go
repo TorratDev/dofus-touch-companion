@@ -227,3 +227,50 @@ func TestPreflightMissingSDK(t *testing.T) {
 		}
 	}
 }
+
+func TestScreenshotTaggedFilenames(t *testing.T) {
+	shotsDir := t.TempDir()
+	e := New(t.TempDir(), t.TempDir(), shotsDir)
+	e.runner = func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		joined := strings.Join(args, " ")
+		switch {
+		case joined == "devices":
+			return []byte("List of devices attached\nemulator-5554\tdevice\n"), nil
+		case strings.Contains(joined, "emu avd name"):
+			return []byte(AVDName + "\nOK\n"), nil
+		case strings.Contains(joined, "getprop sys.boot_completed"):
+			return []byte("1\n"), nil
+		case strings.Contains(joined, "screencap -p"):
+			return []byte("\x89PNG\r\n\x1a\nfake"), nil
+		default:
+			return nil, nil
+		}
+	}
+
+	fightName, err := e.ScreenshotTagged("fight")
+	if err != nil {
+		t.Fatalf("ScreenshotTagged(fight): %v", err)
+	}
+	if !strings.HasSuffix(fightName, "_fight.png") {
+		t.Fatalf("expected _fight.png suffix, got %q", fightName)
+	}
+	if len(fightName) != len("2006-01-02_15-04-05.000_fight.png") {
+		t.Fatalf("unexpected tagged filename format %q", fightName)
+	}
+
+	marketName, err := e.ScreenshotTagged("Market!")
+	if err != nil {
+		t.Fatalf("ScreenshotTagged(Market!): %v", err)
+	}
+	if !strings.HasSuffix(marketName, "_market.png") {
+		t.Fatalf("expected _market.png suffix, got %q", marketName)
+	}
+
+	plainName, err := e.Screenshot()
+	if err != nil {
+		t.Fatalf("Screenshot(): %v", err)
+	}
+	if strings.Contains(plainName, "_fight") || strings.Contains(plainName, "_market") || !strings.HasSuffix(plainName, ".png") {
+		t.Fatalf("expected plain timestamped .png, got %q", plainName)
+	}
+}

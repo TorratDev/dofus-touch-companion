@@ -144,4 +144,22 @@ func TestStoreMigrationsAndMultiCharacterProfiles(t *testing.T) {
 	if err != nil || !cfg2.AlwaysOnTop || cfg2.Hotkeys.FightScreenshot != "F9" {
 		t.Fatalf("GetAppSettings after save = %+v, err=%v", cfg2, err)
 	}
+
+	if err := s.SetCapturePinned("2026-12-07_08-00-00.000_fight.png", true); err != nil {
+		t.Fatalf("SetCapturePinned(true): %v", err)
+	}
+	if err := s.SetCapturePinned("2026-12-07_08-00-00.000_fight.png", true); err != nil {
+		t.Fatalf("SetCapturePinned(duplicate): %v", err)
+	}
+	pinned, err := s.ListPinnedCaptures()
+	if err != nil || len(pinned) != 1 || pinned[0] != "2026-12-07_08-00-00.000_fight.png" {
+		t.Fatalf("ListPinnedCaptures = %+v, err=%v", pinned, err)
+	}
+	if err := s.SetCapturePinned("2026-12-07_08-00-00.000_fight.png", false); err != nil {
+		t.Fatalf("SetCapturePinned(false): %v", err)
+	}
+	pinned2, err := s.ListPinnedCaptures()
+	if err != nil || len(pinned2) != 0 {
+		t.Fatalf("ListPinnedCaptures after unpin = %+v, err=%v", pinned2, err)
+	}
 }

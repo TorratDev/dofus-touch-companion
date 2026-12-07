@@ -739,6 +739,13 @@ func (e *Emu) Play() error {
 
 // Screenshot saves the current screen as a PNG and returns its file name.
 func (e *Emu) Screenshot() (string, error) {
+	return e.ScreenshotTagged("")
+}
+
+// ScreenshotTagged saves the current screen as a context-tagged PNG
+// (YYYY-MM-DD_HH-MM-SS.mmm_<tag>.png or YYYY-MM-DD_HH-MM-SS.mmm.png if tag is empty)
+// and returns its file name.
+func (e *Emu) ScreenshotTagged(tag string) (string, error) {
 	s, err := e.ready()
 	if err != nil {
 		return "", err
@@ -753,12 +760,31 @@ func (e *Emu) Screenshot() (string, error) {
 	if err := os.MkdirAll(e.ShotsDir, 0o755); err != nil {
 		return "", err
 	}
-	name := time.Now().Format("2006-01-02_15-04-05") + ".png"
+	cleanTag := sanitizeScreenshotTag(tag)
+	base := time.Now().Format("2006-01-02_15-04-05.000")
+	name := base + ".png"
+	if cleanTag != "" {
+		name = base + "_" + cleanTag + ".png"
+	}
 	if err := os.WriteFile(filepath.Join(e.ShotsDir, name), png, 0o644); err != nil {
 		return "", err
 	}
 	e.trigger()
 	return name, nil
+}
+
+func sanitizeScreenshotTag(tag string) string {
+	tag = strings.ToLower(strings.TrimSpace(tag))
+	if tag == "" {
+		return ""
+	}
+	var b strings.Builder
+	for _, r := range tag {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // Shutdown optionally stops the emulator during application exit.
