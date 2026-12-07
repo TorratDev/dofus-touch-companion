@@ -60,4 +60,10 @@ func TestCLIEndToEnd(t *testing.T) {
 	if out := runCmd("coach", "-snapshot"); !strings.Contains(out, "TestCra") || !strings.Contains(out, "unchecked_milestones") {
 		t.Fatalf("unexpected coach snapshot output: %s", out)
 	}
+	if out := runCmd("fight", "search", "-bosses", "gobball"); !strings.Contains(out, "Royal Gobball") {
+		t.Fatalf("unexpected fight search output: %s", out)
+	}
+	if out := runCmd("fight", "card", "104"); !strings.Contains(out, "Ancestral Treechnid") || !strings.Contains(out, "fire") {
+		t.Fatalf("unexpected fight card output: %s", out)
+	}
 }

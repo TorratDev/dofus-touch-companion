@@ -17,6 +17,7 @@ import (
 	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
+	"dofus-touch-companion/internal/fight"
 	"dofus-touch-companion/internal/importer"
 	"dofus-touch-companion/internal/planner"
 	"dofus-touch-companion/internal/profile"
@@ -111,6 +112,12 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return runCoach(subArgs, *dataPath, profSvc, coachSvc, loaded, out)
+	case "fight":
+		loaded, err := loadData()
+		if err != nil {
+			return err
+		}
+		return runFight(subArgs, *dataPath, st, profSvc, loaded, out)
 	case "vision":
 		return runVision(subArgs, profSvc, out)
 	default:
@@ -133,6 +140,7 @@ Commands:
   plan [-mode M] [-time 30|60|120]      Show deterministic 4-track Session Brief
   plan check|uncheck <id>               Toggle curated milestone completion
   coach [-snapshot] "<question>"        Ask on-demand local LLM coach (qwen3-vl:8b)
+  fight search|card|scan|tactics        Fight prep assistant (quick-search, Fight Card, scan, tactics)
   vision status                         Check Ollama / cloud vision readiness
   data [info|update|validate|enrich]    Manage offline Dofus Touch data`)
 }
@@ -811,4 +819,189 @@ func runCoach(args []string, dataPath string, profSvc *profile.Service, coachSvc
 	}
 	fmt.Fprintf(out, "Coach (%s via %s, %d ms):\n%s\n", resp.Model, resp.Provider, resp.LatencyMs, resp.Answer)
 	return nil
+}
+
+func runFight(args []string, dataPath string, st *store.Store, profSvc *profile.Service, gd *data.GameData, out io.Writer) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: dofus fight search|card|scan|tactics ...")
+	}
+	cat, err := fight.LoadCatalog(fight.DefaultCatalogPath(dataPath))
+	if err != nil {
+		return err
+	}
+	sub := args[0]
+	rest := args[1:]
+
+	switch sub {
+	case "search":
+		fs := flag.NewFlagSet("fight search", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		bossesOnly := fs.Bool("bosses", false, "only show dungeon bosses")
+		if err := fs.Parse(rest); err != nil {
+			return err
+		}
+		q := strings.Join(fs.Args(), " ")
+		results := fight.SearchMonsters(gd, cat, q, *bossesOnly, 20)
+		tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(tw, "ID\tNAME\tLV\tBOSS\tZONE\tBADGES")
+		for _, r := range results {
+			boss := ""
+			if r.IsBoss {
+				boss = "BOSS"
+			}
+			fmt.Fprintf(tw, "%d\t%s\t%d\t%s\t%s\t%s\n", r.ID, r.Name, r.Level, boss, r.Zone, strings.Join(r.DangerBadges, ","))
+		}
+		return tw.Flush()
+
+	case "card":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus fight card <id-or-name...>")
+		}
+		active, err := profSvc.Active()
+		if err != nil {
+			return err
+		}
+		entries, err := resolveMonsterEntries(rest, gd)
+		if err != nil {
+			return err
+		}
+		notesList, _ := st.ListBossNotes()
+		notesMap := make(map[int]store.BossNote, len(notesList))
+		for _, n := range notesList {
+			notesMap[n.BossID] = n
+		}
+		card := fight.BuildFightCard(active, gd, cat, entries, notesMap)
+		printFightCard(out, card)
+		return nil
+
+	case "scan":
+		fs := flag.NewFlagSet("fight scan", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		imgPath := fs.String("image", "", "path to fight PNG screenshot")
+		dungeon := fs.Bool("dungeon", false, "use 10m keep_alive (Dungeon Mode)")
+		if err := fs.Parse(rest); err != nil {
+			return err
+		}
+		if strings.TrimSpace(*imgPath) == "" {
+			return fmt.Errorf("usage: dofus fight scan -image <path> [-dungeon]")
+		}
+		pngBytes, err := os.ReadFile(*imgPath)
+		if err != nil {
+			return err
+		}
+		active, err := profSvc.Active()
+		if err != nil {
+			return err
+		}
+		cfg, err := profSvc.Settings()
+		if err != nil {
+			return err
+		}
+		vc := vision.NewClient(cfg.Ollama, nil)
+		notesList, _ := st.ListBossNotes()
+		notesMap := make(map[int]store.BossNote, len(notesList))
+		for _, n := range notesList {
+			notesMap[n.BossID] = n
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		res, err := fight.ScanFightScreenshot(ctx, vc, active, gd, cat, notesMap, pngBytes, *dungeon)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Scanned via %s (%s, %d ms, view=%s)\n", res.Model, res.Provider, res.DurationMs, res.ViewType)
+		if len(res.Unmatched) > 0 {
+			fmt.Fprintf(out, "Unmatched: %s\n", strings.Join(res.Unmatched, ", "))
+		}
+		printFightCard(out, res.Card)
+		return nil
+
+	case "tactics":
+		fs := flag.NewFlagSet("fight tactics", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		question := fs.String("q", "", "optional tactical question")
+		dungeon := fs.Bool("dungeon", false, "use 10m keep_alive (Dungeon Mode)")
+		if err := fs.Parse(rest); err != nil {
+			return err
+		}
+		if len(fs.Args()) == 0 {
+			return fmt.Errorf("usage: dofus fight tactics [-q question] [-dungeon] <id-or-name...>")
+		}
+		active, err := profSvc.Active()
+		if err != nil {
+			return err
+		}
+		entries, err := resolveMonsterEntries(fs.Args(), gd)
+		if err != nil {
+			return err
+		}
+		notesList, _ := st.ListBossNotes()
+		notesMap := make(map[int]store.BossNote, len(notesList))
+		for _, n := range notesList {
+			notesMap[n.BossID] = n
+		}
+		card := fight.BuildFightCard(active, gd, cat, entries, notesMap)
+		cfg, err := profSvc.Settings()
+		if err != nil {
+			return err
+		}
+		vc := vision.NewClient(cfg.Ollama, nil)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		resp, err := fight.AskTactics(ctx, vc, card, *question, *dungeon)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Tactics (%s via %s, %d ms):\n%s\n", resp.Model, resp.Provider, resp.LatencyMs, resp.Answer)
+		return nil
+
+	default:
+		return fmt.Errorf("unknown fight subcommand %q (expected search, card, scan, or tactics)", sub)
+	}
+}
+
+func resolveMonsterEntries(tokens []string, gd *data.GameData) ([]fight.MonsterEntry, error) {
+	entries := make([]fight.MonsterEntry, 0, len(tokens))
+	for _, tok := range tokens {
+		if id, err := strconv.Atoi(strings.TrimSpace(tok)); err == nil && id > 0 {
+			entries = append(entries, fight.MonsterEntry{MonsterID: id, Count: 1})
+			continue
+		}
+		m, _, ok := fight.MatchMonster(tok, 0, gd)
+		if !ok {
+			return nil, fmt.Errorf("monster %q not found in Touch dataset", tok)
+		}
+		entries = append(entries, fight.MonsterEntry{MonsterID: m.ID, Count: 1})
+	}
+	return entries, nil
+}
+
+func printFightCard(out io.Writer, card fight.FightCard) {
+	fmt.Fprintf(out, "Fight Card for %s (%s Lv.%d, elements=%s) — Recommended: %s\n",
+		card.ProfileName, card.ProfileClass, card.ProfileLevel,
+		strings.Join(card.ProfileElements, ","), card.RecommendedElement)
+	for _, mc := range card.Monsters {
+		fmt.Fprintf(out, "\n%s (Lv.%d, HP:%d, AP:%d, MP:%d)", mc.Monster.Name, mc.Monster.Level, mc.Monster.HP, mc.Monster.AP, mc.Monster.MP)
+		if len(mc.DangerBadges) > 0 {
+			fmt.Fprintf(out, " [%s]", strings.Join(mc.DangerBadges, " | "))
+		}
+		fmt.Fprintln(out)
+		for _, el := range mc.Elements {
+			star := ""
+			if el.ProfileMatch {
+				star = "*"
+			}
+			fmt.Fprintf(out, "  %s%s:%d%%", el.Element, star, el.Resistance)
+		}
+		fmt.Fprintln(out)
+		if mc.DeInvulnTrigger != "" {
+			fmt.Fprintf(out, "  Trigger: %s\n", mc.DeInvulnTrigger)
+		}
+		for _, a := range mc.DungeonAchievements {
+			fmt.Fprintf(out, "  Achievement [%s]: %s\n", a.Name, a.Tip)
+		}
+		if mc.PersonalNote != "" {
+			fmt.Fprintf(out, "  Personal Note: %s\n", mc.PersonalNote)
+		}
+	}
 }

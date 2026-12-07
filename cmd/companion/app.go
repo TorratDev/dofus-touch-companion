@@ -2,15 +2,18 @@ package main
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"time"
 
+	"dofus-touch-companion/internal/captures"
 	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
 	"dofus-touch-companion/internal/emu"
+	"dofus-touch-companion/internal/fight"
 	"dofus-touch-companion/internal/planner"
 	"dofus-touch-companion/internal/profile"
 	"dofus-touch-companion/internal/store"
@@ -29,7 +32,9 @@ type App struct {
 	economy  *economy.Service
 	planner  *planner.Service
 	catalog  *planner.Catalog
+	tactics  *fight.TacticsCatalog
 	coach    *coach.Service
+	captures *captures.Manager
 	hdvQueue *economy.HDVQueue
 
 	hotkeys *hotkeyManager
@@ -37,11 +42,13 @@ type App struct {
 
 	mu          sync.Mutex
 	allowClose  bool
+	dungeonMode bool
 	watchCancel context.CancelFunc
 }
 
 func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 	cat, _ := planner.LoadCatalog(planner.DefaultCatalogPath(""))
+	tac, _ := fight.LoadCatalog(fight.DefaultCatalogPath(""))
 	pl := planner.NewService(st)
 	ec := economy.NewService(st)
 	a := &App{
@@ -52,7 +59,9 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 		economy:  ec,
 		planner:  pl,
 		catalog:  cat,
+		tactics:  tac,
 		coach:    coach.NewService(st, pl, ec),
+		captures: captures.NewManager(e.ShotsDir, st),
 	}
 	a.hdvQueue = economy.NewHDVQueue(a.economy, func(snap economy.HDVQueueSnapshot) {
 		if a.ctx != nil {
@@ -60,7 +69,11 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 		}
 	})
 	a.hotkeys = newHotkeyManager(func(kind string) {
-		name, err := a.TakeScreenshot()
+		tag := ""
+		if kind == "fight" || kind == "market" {
+			tag = kind
+		}
+		name, err := a.TakeScreenshotTagged(tag)
 		if err == nil && kind == "market" && name != "" {
 			_, _ = a.EnqueueHDVScreenshot(name)
 		}
@@ -70,6 +83,18 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 				"screenshot": name,
 				"error":      errString(err),
 			})
+		}
+		if err == nil && kind == "fight" && name != "" {
+			go func(shot string) {
+				res, scanErr := a.ScanFightScreenshot(shot, a.GetDungeonMode())
+				if a.ctx != nil {
+					runtime.EventsEmit(a.ctx, "fight:scanned", map[string]any{
+						"screenshot": shot,
+						"result":     res,
+						"error":      errString(scanErr),
+					})
+				}
+			}(name)
 		}
 	})
 	a.tray = newTrayManager(trayCallbacks{
@@ -119,6 +144,11 @@ func (a *App) startup(ctx context.Context) {
 	if cfg, err := a.profiles.Settings(); err == nil {
 		runtime.WindowSetAlwaysOnTop(ctx, cfg.AlwaysOnTop)
 		a.hotkeys.Start(cfg.Hotkeys)
+	}
+	if a.captures != nil {
+		go func() {
+			_, _ = a.captures.Prune(captures.DefaultMaxUnpinned)
+		}()
 	}
 	a.tray.Start()
 }
@@ -202,7 +232,21 @@ func (a *App) PlayGame() error {
 }
 
 func (a *App) TakeScreenshot() (string, error) {
-	return a.emu.Screenshot()
+	return a.TakeScreenshotTagged("")
+}
+
+func (a *App) TakeScreenshotTagged(tag string) (string, error) {
+	name, err := a.emu.ScreenshotTagged(tag)
+	if err != nil {
+		return "", err
+	}
+	if a.captures != nil {
+		_, _ = a.captures.Prune(captures.DefaultMaxUnpinned)
+	}
+	if a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "captures:updated", nil)
+	}
+	return name, nil
 }
 
 func (a *App) SnapWindows() bool {
@@ -491,6 +535,151 @@ func (a *App) ListBossNotes() ([]store.BossNote, error) {
 
 func (a *App) SaveBossNote(note store.BossNote) (store.BossNote, error) {
 	return a.store.UpsertBossNote(note)
+}
+
+func (a *App) ensureTactics() *fight.TacticsCatalog {
+	if a.tactics != nil {
+		return a.tactics
+	}
+	tac, err := fight.LoadCatalog(fight.DefaultCatalogPath(""))
+	if err == nil {
+		a.tactics = tac
+	}
+	return a.tactics
+}
+
+func (a *App) bossNotesMap() map[int]store.BossNote {
+	list, err := a.store.ListBossNotes()
+	if err != nil {
+		return nil
+	}
+	out := make(map[int]store.BossNote, len(list))
+	for _, n := range list {
+		out[n.BossID] = n
+	}
+	return out
+}
+
+func (a *App) SearchFightMonsters(query string, bossesOnly bool) []fight.SearchResult {
+	return fight.SearchMonsters(a.data, a.ensureTactics(), query, bossesOnly, 20)
+}
+
+func (a *App) BuildFightCard(monsterIDs []int) (fight.FightCard, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return fight.FightCard{}, err
+	}
+	entries := make([]fight.MonsterEntry, 0, len(monsterIDs))
+	for _, id := range monsterIDs {
+		entries = append(entries, fight.MonsterEntry{MonsterID: id, Count: 1})
+	}
+	return fight.BuildFightCard(p, a.data, a.ensureTactics(), entries, a.bossNotesMap()), nil
+}
+
+func (a *App) GetDungeonMode() bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.dungeonMode
+}
+
+func (a *App) SetDungeonMode(enabled bool) (bool, error) {
+	a.mu.Lock()
+	a.dungeonMode = enabled
+	a.mu.Unlock()
+	if enabled {
+		vc, _ := a.visionClient()
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+			_ = vc.PrewarmWithKeepAlive(ctx, "10m")
+		}()
+	}
+	return enabled, nil
+}
+
+func (a *App) ScanFightScreenshot(filename string, dungeonMode bool) (fight.FightScanResult, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return fight.FightScanResult{}, err
+	}
+	clean := filepath.Base(strings.TrimSpace(filename))
+	if clean == "" || clean == "." || clean == ".." {
+		return fight.FightScanResult{}, os.ErrInvalid
+	}
+	pngBytes, err := os.ReadFile(filepath.Join(a.emu.ShotsDir, clean))
+	if err != nil {
+		return fight.FightScanResult{}, err
+	}
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	return fight.ScanFightScreenshot(ctx, vc, p, a.data, a.ensureTactics(), a.bossNotesMap(), pngBytes, dungeonMode)
+}
+
+func (a *App) AskFightTactics(monsterIDs []int, question string) (fight.TacticsResponse, error) {
+	card, err := a.BuildFightCard(monsterIDs)
+	if err != nil {
+		return fight.TacticsResponse{}, err
+	}
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	return fight.AskTactics(ctx, vc, card, question, a.GetDungeonMode())
+}
+
+// --- Captures Drawer ---
+
+func (a *App) ListCaptures() ([]captures.CaptureItem, error) {
+	if a.captures == nil {
+		return []captures.CaptureItem{}, nil
+	}
+	return a.captures.List()
+}
+
+func (a *App) CopyCaptureToClipboard(filename string) error {
+	clean := filepath.Base(strings.TrimSpace(filename))
+	if clean == "" || clean == "." || clean == ".." {
+		return os.ErrInvalid
+	}
+	return copyPNGToClipboard(filepath.Join(a.emu.ShotsDir, clean))
+}
+
+func (a *App) DeleteCapture(filename string) error {
+	if a.captures == nil {
+		return nil
+	}
+	if err := a.captures.Delete(filename); err != nil {
+		return err
+	}
+	_ = a.emu.Status()
+	if a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "captures:updated", nil)
+	}
+	return nil
+}
+
+func (a *App) SetCapturePinned(filename string, pinned bool) error {
+	if a.captures == nil {
+		return nil
+	}
+	if err := a.captures.SetPinned(filename, pinned); err != nil {
+		return err
+	}
+	if a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "captures:updated", nil)
+	}
+	return nil
+}
+
+func (a *App) PruneCaptures() ([]string, error) {
+	if a.captures == nil {
+		return nil, nil
+	}
+	pruned, err := a.captures.Prune(captures.DefaultMaxUnpinned)
+	if err == nil && len(pruned) > 0 && a.ctx != nil {
+		runtime.EventsEmit(a.ctx, "captures:updated", nil)
+	}
+	return pruned, err
 }
 
 // --- Plan ---

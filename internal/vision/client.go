@@ -135,16 +135,35 @@ func (c *Client) CheckHealth(ctx context.Context) HealthStatus {
 	return status
 }
 
+const fightSystemPrompt = `You are a Dofus Touch combat & monster-group OCR extractor.
+Inspect the screenshot (either a map mob-group tooltip or an in-fight combat timeline) and return ONLY valid JSON matching the schema.
+Rules:
+- view_type:
+  - "mob_tooltip": hovering/tapping a monster group on the map showing monster names and levels.
+  - "combat_timeline": active combat turn timeline or battlefield showing enemy monster names/levels.
+  - "unknown": neither is clearly visible.
+- Extract each enemy monster's exact visible name, level (0 if not shown), and count (default 1 if single or grouped per entry).
+- Do NOT invent or guess monsters not visible in the screenshot.`
+
 // Prewarm sends a 0-token request to Ollama to keep the vision model warm in memory.
 func (c *Client) Prewarm(ctx context.Context) error {
+	return c.PrewarmWithKeepAlive(ctx, "")
+}
+
+// PrewarmWithKeepAlive sends a 0-token request to Ollama with an optional keep_alive override (e.g. "10m").
+func (c *Client) PrewarmWithKeepAlive(ctx context.Context, keepAliveOverride string) error {
 	if strings.ToLower(strings.TrimSpace(c.cfg.Provider)) == "openai" {
 		return nil
+	}
+	ka := strings.TrimSpace(keepAliveOverride)
+	if ka == "" {
+		ka = c.cfg.KeepAlive
 	}
 	payload := map[string]any{
 		"model":      c.cfg.VisionModel,
 		"messages":   []any{},
 		"stream":     false,
-		"keep_alive": c.cfg.KeepAlive,
+		"keep_alive": ka,
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -194,6 +213,47 @@ func (c *Client) ExtractHDV(ctx context.Context, pngBytes []byte, cropBox store.
 	return out, nil
 }
 
+// ExtractFight extracts monster names, levels, and counts from a map mob-group tooltip or combat timeline screenshot.
+func (c *Client) ExtractFight(ctx context.Context, pngBytes []byte, keepAliveOverride string) (FightExtraction, error) {
+	start := time.Now()
+	raw, model, provider, err := c.analyzeWithSchemaKeepAlive(
+		ctx,
+		pngBytes,
+		fightSystemPrompt,
+		"Extract all visible enemy monster names, levels, and counts from this Dofus Touch screenshot.",
+		FightJSONSchema,
+		keepAliveOverride,
+	)
+	if err != nil {
+		return FightExtraction{}, err
+	}
+
+	var out FightExtraction
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return FightExtraction{}, fmt.Errorf("parse fight vision JSON: %w (raw=%s)", err, raw)
+	}
+	switch out.ViewType {
+	case FightViewMobTooltip, FightViewCombatTimeline, FightViewUnknown:
+	default:
+		out.ViewType = FightViewUnknown
+	}
+	for i := range out.Monsters {
+		if out.Monsters[i].Count <= 0 {
+			out.Monsters[i].Count = 1
+		}
+	}
+	ka := strings.TrimSpace(keepAliveOverride)
+	if ka == "" {
+		ka = c.cfg.KeepAlive
+	}
+	out.RawJSON = raw
+	out.Model = model
+	out.Provider = provider
+	out.DurationMs = time.Since(start).Milliseconds()
+	out.KeepAlive = ka
+	return out, nil
+}
+
 // AnalyzeImage runs a general vision prompt (with optional JSON schema) for Fight Prep or Equipment import.
 func (c *Client) AnalyzeImage(ctx context.Context, pngBytes []byte, prompt string, schema map[string]any) (string, error) {
 	raw, _, _, err := c.analyzeWithSchema(ctx, pngBytes, "You are a Dofus Touch companion vision assistant.", prompt, schema)
@@ -201,27 +261,40 @@ func (c *Client) AnalyzeImage(ctx context.Context, pngBytes []byte, prompt strin
 }
 
 func (c *Client) analyzeWithSchema(ctx context.Context, pngBytes []byte, systemPrompt, userPrompt string, schema map[string]any) (raw string, model string, provider string, err error) {
+	return c.analyzeWithSchemaKeepAlive(ctx, pngBytes, systemPrompt, userPrompt, schema, "")
+}
+
+func (c *Client) analyzeWithSchemaKeepAlive(ctx context.Context, pngBytes []byte, systemPrompt, userPrompt string, schema map[string]any, keepAliveOverride string) (raw string, model string, provider string, err error) {
 	b64 := base64.StdEncoding.EncodeToString(pngBytes)
 	if strings.ToLower(strings.TrimSpace(c.cfg.Provider)) == "openai" {
 		raw, err = c.callOpenAICompat(ctx, b64, systemPrompt, userPrompt, schema, 0)
 		return raw, c.cfg.OpenAIModel, "openai", err
 	}
-	raw, err = c.callOllama(ctx, b64, systemPrompt, userPrompt, schema, 0)
+	raw, err = c.callOllama(ctx, b64, systemPrompt, userPrompt, schema, 0, keepAliveOverride)
 	return raw, c.cfg.VisionModel, "ollama", err
 }
 
 // ChatText runs text-only inference reusing the configured vision model (e.g. qwen3-vl:8b)
 // so no extra model download or VRAM swap is required.
 func (c *Client) ChatText(ctx context.Context, systemPrompt, userPrompt string, temperature float64) (content string, model string, provider string, err error) {
+	return c.ChatTextWithKeepAlive(ctx, systemPrompt, userPrompt, temperature, "")
+}
+
+// ChatTextWithKeepAlive runs text-only inference with an optional Ollama keep_alive override.
+func (c *Client) ChatTextWithKeepAlive(ctx context.Context, systemPrompt, userPrompt string, temperature float64, keepAliveOverride string) (content string, model string, provider string, err error) {
 	if strings.ToLower(strings.TrimSpace(c.cfg.Provider)) == "openai" {
 		raw, err := c.callOpenAICompat(ctx, "", systemPrompt, userPrompt, nil, temperature)
 		return raw, c.cfg.OpenAIModel, "openai", err
 	}
-	raw, err := c.callOllama(ctx, "", systemPrompt, userPrompt, nil, temperature)
+	raw, err := c.callOllama(ctx, "", systemPrompt, userPrompt, nil, temperature, keepAliveOverride)
 	return raw, c.cfg.VisionModel, "ollama", err
 }
 
-func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any, temperature float64) (string, error) {
+func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any, temperature float64, keepAliveOverride string) (string, error) {
+	ka := strings.TrimSpace(keepAliveOverride)
+	if ka == "" {
+		ka = c.cfg.KeepAlive
+	}
 	userMsg := map[string]any{"role": "user", "content": userPrompt}
 	if b64 != "" {
 		userMsg["images"] = []string{b64}
@@ -230,7 +303,7 @@ func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt s
 		"model":      c.cfg.VisionModel,
 		"think":      false,
 		"stream":     false,
-		"keep_alive": c.cfg.KeepAlive,
+		"keep_alive": ka,
 		"options": map[string]any{
 			"temperature": temperature,
 		},

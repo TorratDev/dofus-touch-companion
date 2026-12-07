@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "game": "dofus-touch",
+  "entries": [
+    {
+      "monster_id": 101,
+      "monster_name": "Royal Gobball",
+      "danger_badges": ["OS/Line"],
+      "de_invuln_trigger": "No invulnerability; hits hard in melee and buffs adjacent Gobballs. Kite with MP reduction or pushback and burst with Fire.",
+      "dungeon_achievements": [
+        { "name": "First", "tip": "Kill Royal Gobball before any other Gobball in the room." },
+        { "name": "Statue", "tip": "End every turn on the exact cell where your turn started." },
+        { "name": "Duo", "tip": "Clear with at most 2 characters in under 20 turns." }
+      ]
+    },
+    {
+      "monster_id": 102,
+      "monster_name": "Royal Tofu",
+      "danger_badges": ["AP/MP Drain"],
+      "de_invuln_trigger": "No invulnerability; summons Tofus every turn and kites with high MP. Pin it in a corner or lock with Gravity/MP drain and hit Earth.",
+      "dungeon_achievements": [
+        { "name": "Versatile", "tip": "Each character uses only 1 spell/weapon per turn." },
+        { "name": "Blitzkrieg", "tip": "Finish each monster before it takes another turn once damaged." },
+        { "name": "Duo", "tip": "Corner Royal Tofu early with 2 characters." }
+      ]
+    },
+    {
+      "monster_id": 103,
+      "monster_name": "Wa Wabbit",
+      "danger_badges": ["Invuln", "Healer"],
+      "de_invuln_trigger": "De-invuln: Summons Wabehameha/glyphs & stays protected until you push or trigger its Cawotte/glyph condition and clear summons blocking LoS.",
+      "dungeon_achievements": [
+        { "name": "Clean Hands", "tip": "Finish enemies only with direct spell/weapon damage (no glyph/poison/pushback kills)." },
+        { "name": "Tight", "tip": "End every turn adjacent to an ally." },
+        { "name": "Duo", "tip": "Bring LoS-clearing AoE and keep healing/shields ready." }
+      ]
+    },
+    {
+      "monster_id": 104,
+      "monster_name": "Ancestral Treechnid",
+      "danger_badges": ["Healer", "AP/MP Drain"],
+      "de_invuln_trigger": "No invulnerability; summons Abraknyds that heal and drain AP. Focus Fire damage on the boss and clear healing summons.",
+      "dungeon_achievements": [
+        { "name": "Zombie", "tip": "Use at most 1 MP per turn for the entire fight." },
+        { "name": "Focus", "tip": "Focus one target down completely before damaging another." },
+        { "name": "Duo", "tip": "Fire burst + summon clear keeps healing under control." }
+      ]
+    },
+    {
+      "monster_id": 105,
+      "monster_name": "Moowolf",
+      "danger_badges": ["Invuln", "AP/MP Drain", "OS/Line"],
+      "de_invuln_trigger": "De-invuln/Burst: Enrages and hits lethal linear melee charges with AP drain. Stay out of line, strip buffs/MP, and burst Water.",
+      "dungeon_achievements": [
+        { "name": "Nomad", "tip": "Use all available MP every single turn." },
+        { "name": "First", "tip": "Kill Moowolf first before finishing the remaining Boowolves." },
+        { "name": "Duo", "tip": "Never end your turn in Moowolf's linear charge range." }
+      ]
+    },
+    {
+      "monster_id": 203,
+      "monster_name": "Young Wild Boar",
+      "danger_badges": ["OS/Line"],
+      "de_invuln_trigger": "Pushes targets back on hit for collision damage; avoid standing with your back against walls."
+    },
+    {
+      "monster_id": 205,
+      "monster_name": "Gobball War Chief",
+      "danger_badges": ["OS/Line"],
+      "de_invuln_trigger": "Buffs nearby Gobballs' damage; focus down early with Fire attacks."
+    },
+    {
+      "monster_id": 208,
+      "monster_name": "Black Wabbit",
+      "danger_badges": ["Healer"],
+      "de_invuln_trigger": "Summons Cawwots that heal and block line of sight; weak to Water."
+    },
+    {
+      "monster_id": 210,
+      "monster_name": "Kanniball Thierry",
+      "danger_badges": ["Healer"],
+      "de_invuln_trigger": "Applies poison and heals allies; focus with Fire spells."
+    },
+    {
+      "monster_id": 212,
+      "monster_name": "Zoth Warrior",
+      "danger_badges": ["OS/Line", "Gravity"],
+      "de_invuln_trigger": "Heavy melee burst with power buffs and lock pressure; kite and hit Water."
+    },
+    {
+      "monster_id": 213,
+      "monster_name": "Coralator",
+      "danger_badges": ["Invuln"],
+      "de_invuln_trigger": "Reflects close-combat damage; hit from range with Air spells."
+    }
+  ]
+}

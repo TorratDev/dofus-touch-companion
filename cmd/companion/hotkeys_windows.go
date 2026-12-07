@@ -73,9 +73,20 @@ func (hm *hotkeyManager) Start(cfg store.HotkeyConfig) {
 		if mod, vk, ok := parseHotkey(cfg.MarketScreenshot); ok {
 			procRegisterHotKey.Call(0, 2, uintptr(mod|modNoRep), uintptr(vk))
 		}
+		f9Registered := false
+		if !strings.EqualFold(strings.TrimSpace(cfg.FightScreenshot), "F9") &&
+			!strings.EqualFold(strings.TrimSpace(cfg.MarketScreenshot), "F9") {
+			if mod, vk, ok := parseHotkey("F9"); ok {
+				procRegisterHotKey.Call(0, 3, uintptr(mod|modNoRep), uintptr(vk))
+				f9Registered = true
+			}
+		}
 		defer func() {
 			procUnregisterHotKey.Call(0, 1)
 			procUnregisterHotKey.Call(0, 2)
+			if f9Registered {
+				procUnregisterHotKey.Call(0, 3)
+			}
 		}()
 
 		var msg winMsg
@@ -91,7 +102,7 @@ func (hm *hotkeyManager) Start(cfg store.HotkeyConfig) {
 			}
 			if msg.Message == wmHotkey && isGameOrCompanionFocused() {
 				switch msg.WParam {
-				case 1:
+				case 1, 3:
 					if hm.onFire != nil {
 						hm.onFire("fight")
 					}

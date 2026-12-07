@@ -454,6 +454,87 @@ export function eventsOn(event: string, cb: (...data: unknown[]) => void): () =>
   return w.runtime.EventsOn(event, cb);
 }
 
+export interface CaptureItem {
+  filename: string;
+  tag: 'fight' | 'market' | 'general';
+  timestamp: string;
+  size_bytes: number;
+  pinned: boolean;
+  thumb_data_url: string;
+}
+
+export interface FightSearchResult {
+  id: number;
+  name: string;
+  level: number;
+  is_boss: boolean;
+  zone: string;
+  hp: number;
+  danger_badges?: string[];
+}
+
+export interface ElementCell {
+  element: string;
+  resistance: number;
+  tier: 'weak' | 'neutral' | 'resist' | 'heavy';
+  profile_match: boolean;
+}
+
+export interface AchievementReminder {
+  name: string;
+  tip: string;
+}
+
+export interface MonsterCard {
+  monster: Monster;
+  count: number;
+  elements: ElementCell[];
+  best_profile_element?: string;
+  best_profile_resistance?: number;
+  danger_badges: string[];
+  de_invuln_trigger?: string;
+  dungeon_achievements?: AchievementReminder[];
+  personal_note?: string;
+  note_updated_at?: string;
+}
+
+export interface GroupElementSummary {
+  element: string;
+  avg_resistance: number;
+  min_resistance: number;
+  max_resistance: number;
+  tier: 'weak' | 'neutral' | 'resist' | 'heavy';
+  profile_match: boolean;
+}
+
+export interface FightCard {
+  profile_name: string;
+  profile_class: string;
+  profile_level: number;
+  profile_elements: string[];
+  monsters: MonsterCard[];
+  group_matrix: GroupElementSummary[];
+  recommended_element?: string;
+  all_danger_badges: string[];
+}
+
+export interface FightScanResult {
+  view_type: string;
+  card: FightCard;
+  unmatched?: string[];
+  model?: string;
+  provider?: string;
+  duration_ms?: number;
+  keep_alive?: string;
+}
+
+export interface TacticsResponse {
+  answer: string;
+  model: string;
+  provider: string;
+  latency_ms: number;
+}
+
 export const api = {
   preflight: () => call<PreflightReport>('Preflight'),
   emuStatus: () => call<EmuStatus>('EmuStatus'),
@@ -462,6 +543,7 @@ export const api = {
   openStore: () => call<void>('OpenStore'),
   playGame: () => call<void>('PlayGame'),
   takeScreenshot: () => call<string>('TakeScreenshot'),
+  takeScreenshotTagged: (tag: string) => call<string>('TakeScreenshotTagged', tag),
   snapWindows: () => call<boolean>('SnapWindows'),
   confirmQuit: (stopEmu: boolean) => call<void>('ConfirmQuit', stopEmu),
 
@@ -505,6 +587,22 @@ export const api = {
   listBosses: () => call<Monster[]>('ListBosses'),
   listBossNotes: () => call<BossNote[]>('ListBossNotes'),
   saveBossNote: (n: BossNote) => call<BossNote>('SaveBossNote', n),
+  searchFightMonsters: (query: string, bossesOnly: boolean) =>
+    call<FightSearchResult[]>('SearchFightMonsters', query, bossesOnly),
+  buildFightCard: (monsterIDs: number[]) => call<FightCard>('BuildFightCard', monsterIDs),
+  scanFightScreenshot: (filename: string, dungeonMode: boolean) =>
+    call<FightScanResult>('ScanFightScreenshot', filename, dungeonMode),
+  getDungeonMode: () => call<boolean>('GetDungeonMode'),
+  setDungeonMode: (enabled: boolean) => call<boolean>('SetDungeonMode', enabled),
+  askFightTactics: (monsterIDs: number[], question: string) =>
+    call<TacticsResponse>('AskFightTactics', monsterIDs, question),
+
+  listCaptures: () => call<CaptureItem[]>('ListCaptures'),
+  copyCaptureToClipboard: (filename: string) => call<void>('CopyCaptureToClipboard', filename),
+  deleteCapture: (filename: string) => call<void>('DeleteCapture', filename),
+  setCapturePinned: (filename: string, pinned: boolean) =>
+    call<void>('SetCapturePinned', filename, pinned),
+  pruneCaptures: () => call<string[]>('PruneCaptures'),
 
   getPlan: () => call<PlanView>('GetPlan'),
   toggleMilestoneTask: (milestoneID: string, taskID: string, completed: boolean) =>
