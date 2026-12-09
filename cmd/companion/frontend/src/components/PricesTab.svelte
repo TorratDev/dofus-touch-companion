@@ -303,9 +303,10 @@
 </div>
 
 <style>
-  .stack { display: grid; gap: 10px; }
-  .form-grid { display: grid; gap: 8px; }
-  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .form-grid input:not([type="checkbox"]) { width: 100%; min-width: 0; }
   .row-between { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .banner-ok { border-color: var(--accent); }
   .banner-warn { border-color: var(--warn); }

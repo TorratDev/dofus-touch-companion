@@ -172,15 +172,17 @@
 
 <style>
   .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; justify-content: flex-end; z-index: 50; }
-  .drawer { width: min(390px, 95vw); height: 100%; overflow-y: auto; background: var(--bg); padding: 14px; display: grid; gap: 10px; align-content: start; border-left: 1px solid var(--line); }
-  .row-between { display: flex; justify-content: space-between; align-items: center; }
-  .char-list { display: grid; gap: 6px; margin-bottom: 10px; }
-  .form-grid { display: grid; gap: 8px; }
-  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  label { display: grid; gap: 3px; font-size: 11px; color: var(--muted); }
+  .drawer { width: min(390px, 100vw); height: 100%; overflow-y: auto; overflow-x: hidden; background: var(--bg); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; border-left: 1px solid var(--line); }
+  .row-between { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: 8px; }
+  .char-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 10px; }
+  .char-list button { width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .row-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 11px; color: var(--muted); min-width: 0; }
   label.inline { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 12px; }
+  .drawer input:not([type="checkbox"]), .drawer select { width: 100%; min-width: 0; }
   .hint { margin: 0; font-size: 11px; color: var(--muted); }
   .ok { color: var(--accent); font-size: 12px; margin: 0; }
 </style>

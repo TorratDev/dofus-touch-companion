@@ -571,9 +571,10 @@
 </div>
 
 <style>
-  .stack { display: grid; gap: 10px; }
-  .form-grid { display: grid; gap: 8px; margin-top: 8px; }
-  .row-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; }
+  .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; min-width: 0; }
+  .row-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
+  .form-grid input:not([type="checkbox"]), .form-grid select { width: 100%; min-width: 0; }
   .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .pill-group { display: flex; gap: 4px; }
   .pill-group button.active { background: var(--accent, #d97706); color: #111; }
