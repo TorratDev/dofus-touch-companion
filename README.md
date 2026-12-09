@@ -31,18 +31,26 @@ npm run build
 cd ../../..
 ```
 
-Run or build the native HUD:
+Run or build the native HUD (Wails v2 requires `-tags desktop,production`):
 
 ```powershell
 # Windows (no CGO required)
-go run ./cmd/companion
-go build -o companion.exe ./cmd/companion
+go run -tags desktop,production ./cmd/companion
+# or build a standalone binary (add -ldflags "-H windowsgui" to hide the console window):
+go build -tags desktop,production -o companion.exe ./cmd/companion
 ```
 
 ```bash
 # Linux (Ubuntu 24.04+ / WebKit2GTK 4.1)
-go run -tags webkit2_41 ./cmd/companion
-go build -tags webkit2_41 -o companion ./cmd/companion
+go run -tags desktop,production,webkit2_41 ./cmd/companion
+go build -tags desktop,production,webkit2_41 -o companion ./cmd/companion
+```
+
+Alternatively, with the Wails CLI installed:
+
+```bash
+cd cmd/companion
+wails dev   # or: wails build
 ```
 
 Features:

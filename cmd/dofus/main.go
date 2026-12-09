@@ -9,11 +9,13 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"text/tabwriter"
 	"time"
 
+	"dofus-touch-companion/internal/build"
 	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
 	"dofus-touch-companion/internal/economy"
@@ -118,6 +120,12 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return runFight(subArgs, *dataPath, st, profSvc, loaded, out)
+	case "build":
+		loaded, err := loadData()
+		if err != nil {
+			return err
+		}
+		return runBuild(subArgs, *dataPath, st, profSvc, loaded, out)
 	case "vision":
 		return runVision(subArgs, profSvc, out)
 	default:
@@ -141,6 +149,8 @@ Commands:
   plan check|uncheck <id>               Toggle curated milestone completion
   coach [-snapshot] "<question>"        Ask on-demand local LLM coach (qwen3-vl:8b)
   fight search|card|scan|tactics        Fight prep assistant (quick-search, Fight Card, scan, tactics)
+  build templates|template|import|scan|list|price|pin|own|mode|feed-hdv
+                                        Price My Build shopping list & importers
   vision status                         Check Ollama / cloud vision readiness
   data [info|update|validate|enrich]    Manage offline Dofus Touch data`)
 }
@@ -825,7 +835,11 @@ func runFight(args []string, dataPath string, st *store.Store, profSvc *profile.
 	if len(args) == 0 {
 		return fmt.Errorf("usage: dofus fight search|card|scan|tactics ...")
 	}
-	cat, err := fight.LoadCatalog(fight.DefaultCatalogPath(dataPath))
+	tacticsPath := ""
+	if strings.TrimSpace(dataPath) != "" {
+		tacticsPath = filepath.Join(filepath.Dir(dataPath), "fight_tactics.json")
+	}
+	cat, err := fight.LoadCatalog(tacticsPath)
 	if err != nil {
 		return err
 	}
@@ -1003,5 +1017,451 @@ func printFightCard(out io.Writer, card fight.FightCard) {
 		if mc.PersonalNote != "" {
 			fmt.Fprintf(out, "  Personal Note: %s\n", mc.PersonalNote)
 		}
+	}
+}
+
+func runBuild(args []string, dataPath string, st *store.Store, profSvc *profile.Service, gd *data.GameData, out io.Writer) error {
+	if len(args) == 0 {
+		return fmt.Errorf("usage: dofus build templates|template|import|scan|list|price|pin|own|mode|feed-hdv|upgrades ...")
+	}
+	active, err := profSvc.Active()
+	if err != nil {
+		return err
+	}
+	buildSvc := build.NewService(st)
+	templatesPath := ""
+	if strings.TrimSpace(dataPath) != "" {
+		templatesPath = filepath.Join(filepath.Dir(dataPath), "build_templates.json")
+	}
+
+	sub := args[0]
+	rest := args[1:]
+
+	switch sub {
+	case "templates":
+		cat, err := build.LoadTemplates(templatesPath)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, "ID\tLEVEL\tNAME\tAP/MP\tROLE")
+		for _, tpl := range cat.Templates {
+			fmt.Fprintf(tw, "%s\t%d\t%s\t%s\t%s\n", tpl.ID, tpl.Level, tpl.Name, tpl.TargetAPMP, tpl.Role)
+		}
+		return tw.Flush()
+
+	case "template":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build template <level|id> [-save] [-pin]")
+		}
+		query := rest[0]
+		fs := flag.NewFlagSet("build template", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		saveFlag := fs.Bool("save", true, "save template as a GoalBuild")
+		pinFlag := fs.Bool("pin", false, "pin as active GoalBuild")
+		if err := fs.Parse(rest[1:]); err != nil {
+			return err
+		}
+		cat, err := build.LoadTemplates(templatesPath)
+		if err != nil {
+			return err
+		}
+		tpl, ok := cat.FindTemplate(query)
+		if !ok {
+			return fmt.Errorf("build template %q not found", query)
+		}
+		gb := build.ToGoalBuild(tpl, active.ID)
+		if *saveFlag || *pinFlag {
+			gb, err = st.SaveGoalBuild(gb)
+			if err != nil {
+				return err
+			}
+			if *pinFlag {
+				if err := st.PinGoalBuild(active.ID, gb.ID); err != nil {
+					return err
+				}
+				gb.IsPinned = true
+			}
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "import":
+		fs := flag.NewFlagSet("build import", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		fileFlag := fs.String("file", "", "path to pasted build text file")
+		textFlag := fs.String("text", "", "inline build text")
+		nameFlag := fs.String("name", "", "build name")
+		levelFlag := fs.Int("level", 0, "target level")
+		saveFlag := fs.Bool("save", true, "save imported build")
+		pinFlag := fs.Bool("pin", false, "pin as active GoalBuild")
+		if err := fs.Parse(rest); err != nil {
+			return err
+		}
+		rawText := *textFlag
+		if *fileFlag != "" {
+			rawBytes, err := os.ReadFile(*fileFlag)
+			if err != nil {
+				return err
+			}
+			rawText = string(rawBytes)
+		}
+		if strings.TrimSpace(rawText) == "" {
+			return fmt.Errorf("provide -file or -text")
+		}
+		res := build.ParseBuildText(rawText, gd)
+		if strings.TrimSpace(*nameFlag) != "" {
+			res.Name = strings.TrimSpace(*nameFlag)
+		}
+		if *levelFlag > 0 {
+			res.TargetLevel = *levelFlag
+		}
+		gb := store.GoalBuild{
+			ProfileID:     active.ID,
+			Name:          res.Name,
+			TargetLevel:   res.TargetLevel,
+			Slots:         res.Slots,
+			OwnedSlots:    map[string]bool{},
+			ModeOverrides: map[string]string{},
+		}
+		if *saveFlag || *pinFlag {
+			gb, err = st.SaveGoalBuild(gb)
+			if err != nil {
+				return err
+			}
+			if *pinFlag {
+				if err := st.PinGoalBuild(active.ID, gb.ID); err != nil {
+					return err
+				}
+				gb.IsPinned = true
+			}
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "scan":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build scan <screenshot.png> [-name <name>] [-level <n>] [-save] [-pin]")
+		}
+		shotPath := rest[0]
+		fs := flag.NewFlagSet("build scan", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		nameFlag := fs.String("name", "", "build name")
+		levelFlag := fs.Int("level", 0, "target level")
+		saveFlag := fs.Bool("save", true, "save scanned build")
+		pinFlag := fs.Bool("pin", false, "pin as active GoalBuild")
+		if err := fs.Parse(rest[1:]); err != nil {
+			return err
+		}
+		pngBytes, err := os.ReadFile(shotPath)
+		if err != nil {
+			return err
+		}
+		cfg, _ := st.GetAppSettings()
+		vc := vision.NewClient(cfg.Ollama, nil)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		res, err := build.ImportFromScreenshot(ctx, vc, pngBytes, gd)
+		if err != nil {
+			return err
+		}
+		if strings.TrimSpace(*nameFlag) != "" {
+			res.Name = strings.TrimSpace(*nameFlag)
+		}
+		if *levelFlag > 0 {
+			res.TargetLevel = *levelFlag
+		}
+		gb := store.GoalBuild{
+			ProfileID:     active.ID,
+			Name:          res.Name,
+			TargetLevel:   res.TargetLevel,
+			Slots:         res.Slots,
+			OwnedSlots:    map[string]bool{},
+			ModeOverrides: map[string]string{},
+		}
+		if *saveFlag || *pinFlag {
+			gb, err = st.SaveGoalBuild(gb)
+			if err != nil {
+				return err
+			}
+			if *pinFlag {
+				if err := st.PinGoalBuild(active.ID, gb.ID); err != nil {
+					return err
+				}
+				gb.IsPinned = true
+			}
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "list":
+		builds, err := st.ListGoalBuilds(active.ID)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(tw, "ID\tPINNED\tLEVEL\tSLOTS\tNAME")
+		for _, b := range builds {
+			pin := ""
+			if b.IsPinned {
+				pin = "*"
+			}
+			fmt.Fprintf(tw, "%d\t%s\t%d\t%d\t%s\n", b.ID, pin, b.TargetLevel, len(b.Slots), b.Name)
+		}
+		return tw.Flush()
+
+	case "price":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build price <build_id>")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "pin":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build pin <build_id>")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		list, added, err := buildSvc.PinAndSync(active, gd, id)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Pinned build #%d %s (remaining=%d k, budget_gap=%d k, watchlist_added=%d)\n",
+			list.BuildID, list.BuildName, list.RemainingCost, list.BudgetGap, len(added))
+		return nil
+
+	case "own":
+		if len(rest) < 3 {
+			return fmt.Errorf("usage: dofus build own <build_id> <slot> <true|false>")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		slot := build.NormalizeSlot(rest[1])
+		if slot == "" {
+			return fmt.Errorf("unknown slot %q", rest[1])
+		}
+		owned, err := strconv.ParseBool(rest[2])
+		if err != nil {
+			return err
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		if owned {
+			gb.OwnedSlots[slot] = true
+		} else {
+			delete(gb.OwnedSlots, slot)
+		}
+		if _, err := st.SaveGoalBuild(gb); err != nil {
+			return err
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "mode":
+		if len(rest) < 3 {
+			return fmt.Errorf("usage: dofus build mode <build_id> <slot> <auto|buy|craft>")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		slot := build.NormalizeSlot(rest[1])
+		if slot == "" {
+			return fmt.Errorf("unknown slot %q", rest[1])
+		}
+		mode := strings.ToLower(strings.TrimSpace(rest[2]))
+		if mode != "auto" && mode != "buy" && mode != "craft" {
+			return fmt.Errorf("mode must be auto, buy, or craft")
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		if mode == "auto" {
+			delete(gb.ModeOverrides, slot)
+		} else {
+			gb.ModeOverrides[slot] = mode
+		}
+		if _, err := st.SaveGoalBuild(gb); err != nil {
+			return err
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		printBuildShoppingList(out, list)
+		return nil
+
+	case "feed-hdv":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build feed-hdv <build_id>")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		list, err := buildSvc.PriceBuild(active, gd, gb)
+		if err != nil {
+			return err
+		}
+		added, err := buildSvc.FeedMissingPricesToWatchlist(active.ID, list)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Added %d missing price(s) to %s HDV watchlist.\n", len(added), active.Name)
+		return nil
+
+	case "upgrades":
+		if len(rest) == 0 {
+			return fmt.Errorf("usage: dofus build upgrades <build_id> [-slot <slot>] [-budget <kamas>] [-limit <n>] [-include-unsafe]")
+		}
+		id, err := strconv.ParseInt(rest[0], 10, 64)
+		if err != nil {
+			return err
+		}
+		fs := flag.NewFlagSet("build upgrades", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		slotFlag := fs.String("slot", "", "filter to a single slot")
+		budgetFlag := fs.Int64("budget", 0, "max budget in kamas (defaults to profile budget)")
+		limitFlag := fs.Int("limit", 15, "max suggestions to display")
+		unsafeFlag := fs.Bool("include-unsafe", false, "include suggestions with condition violations")
+		if err := fs.Parse(rest[1:]); err != nil {
+			return err
+		}
+		gb, ok, err := st.GetGoalBuild(active.ID, id)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return fmt.Errorf("goal build %d not found", id)
+		}
+		report, err := buildSvc.FindUpgrades(active, gd, gb, build.UpgradeOptions{
+			Slot:          *slotFlag,
+			MaxBudget:     *budgetFlag,
+			Limit:         *limitFlag,
+			IncludeUnsafe: *unsafeFlag,
+		})
+		if err != nil {
+			return err
+		}
+		printBuildUpgradeReport(out, report)
+		return nil
+
+	default:
+		return fmt.Errorf("unknown build subcommand %q", sub)
+	}
+}
+
+func printBuildUpgradeReport(out io.Writer, r build.UpgradeReport) {
+	fmt.Fprintf(out, "Upgrades for Build #%d: %s (Lv.%d %s, budget=%d k, set_bonuses=%d, rejected=%d)\n",
+		r.BuildID, r.BuildName, r.ProfileLevel, r.ProfileClass, r.Budget, r.CurrentEval.TotalSetBonusCount, r.RejectedCount)
+	if len(r.CurrentEval.SetCounts) > 0 {
+		var sets []string
+		for name, cnt := range r.CurrentEval.SetCounts {
+			sets = append(sets, fmt.Sprintf("%s (%dpc)", name, cnt))
+		}
+		fmt.Fprintf(out, "Active Sets: %s\n", strings.Join(sets, ", "))
+	}
+	for _, v := range r.CurrentViolations {
+		fmt.Fprintf(out, "CURRENT VIOLATION [%s]: %s\n", v.Kind, v.Message)
+	}
+	if len(r.Suggestions) == 0 {
+		fmt.Fprintln(out, "No matching single-slot upgrades found.")
+		return
+	}
+	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "SLOT\tCURRENT -> CANDIDATE\tCOST\tNET DELTA\tSCORE\tWARNINGS")
+	for _, s := range r.Suggestions {
+		cur := s.CurrentItem
+		if cur == "" {
+			cur = "(empty)"
+		}
+		costStr := fmt.Sprintf("%d k (%s)", s.Cost, s.CostSource)
+		if s.MissingPrice {
+			costStr = "unpriced"
+		}
+		var deltas []string
+		for k, v := range s.NetStatDelta {
+			deltas = append(deltas, fmt.Sprintf("%+d %s", v, k))
+		}
+		var notes []string
+		notes = append(notes, s.Warnings...)
+		for _, v := range s.Violations {
+			notes = append(notes, v.Message)
+		}
+		fmt.Fprintf(tw, "%s\t%s -> %s\t%s\t%s\t%+.1f\t%s\n",
+			s.Slot, cur, s.CandidateName, costStr, strings.Join(deltas, ", "), s.ScoreDelta, strings.Join(notes, "; "))
+	}
+	_ = tw.Flush()
+}
+
+func printBuildShoppingList(out io.Writer, list build.BuildShoppingList) {
+	fmt.Fprintf(out, "Build #%d: %s (Lv.%d, pinned=%v) — Remaining: %d k | Budget Gap: %d k | Craft Savings: %d k\n",
+		list.BuildID, list.BuildName, list.TargetLevel, list.IsPinned, list.RemainingCost, list.BudgetGap, list.CraftSavings)
+	tw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+	fmt.Fprintln(tw, "SLOT\tITEM\tOWNED\tBUY_K\tCRAFT_K\tMODE")
+	for _, s := range list.Slots {
+		fmt.Fprintf(tw, "%s\t%s\t%v\t%d\t%d\t%s\n", s.Slot, s.ItemName, s.Owned, s.BuyPrice, s.CraftCost, s.EffectiveMode)
+	}
+	_ = tw.Flush()
+	if len(list.CraftMaterials) > 0 {
+		fmt.Fprintln(out, "\nConsolidated Craft Shopping List:")
+		mtw := tabwriter.NewWriter(out, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(mtw, "MATERIAL\tQTY\t100x\t10x\t1x\tTOTAL_K")
+		for _, m := range list.CraftMaterials {
+			fmt.Fprintf(mtw, "%s\t%d\t%d\t%d\t%d\t%d\n", m.ItemName, m.TotalQty, m.LotMix.Count100, m.LotMix.Count10, m.LotMix.Count1, m.LotMix.TotalCost)
+		}
+		_ = mtw.Flush()
 	}
 }

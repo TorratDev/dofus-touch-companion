@@ -106,6 +106,15 @@ ALTER TABLE farm_sessions ADD COLUMN duration_sec INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE farm_sessions ADD COLUMN fights_done INTEGER NOT NULL DEFAULT 0;
 `,
 	},
+	{
+		version: 3,
+		name:    "goal_builds_pin_owned_modes",
+		sql: `
+ALTER TABLE goal_builds ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE goal_builds ADD COLUMN owned_slots_json TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE goal_builds ADD COLUMN mode_overrides_json TEXT NOT NULL DEFAULT '{}';
+`,
+	},
 }
 
 func migrate(db *sql.DB) error {

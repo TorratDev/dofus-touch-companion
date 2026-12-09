@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"dofus-touch-companion/internal/build"
 	"dofus-touch-companion/internal/captures"
 	"dofus-touch-companion/internal/coach"
 	"dofus-touch-companion/internal/data"
@@ -33,8 +34,11 @@ type App struct {
 	planner  *planner.Service
 	catalog  *planner.Catalog
 	tactics  *fight.TacticsCatalog
-	coach    *coach.Service
-	captures *captures.Manager
+	coach     *coach.Service
+	builds      *build.Service
+	templates   *build.TemplateCatalog
+	classGuides *build.ClassGuideCatalog
+	captures    *captures.Manager
 	hdvQueue *economy.HDVQueue
 
 	hotkeys *hotkeyManager
@@ -49,19 +53,24 @@ type App struct {
 func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 	cat, _ := planner.LoadCatalog(planner.DefaultCatalogPath(""))
 	tac, _ := fight.LoadCatalog(fight.DefaultCatalogPath(""))
+	tpls, _ := build.LoadTemplates("")
+	guides, _ := build.LoadClassGuides("")
 	pl := planner.NewService(st)
 	ec := economy.NewService(st)
 	a := &App{
-		emu:      e,
-		store:    st,
-		data:     gd,
-		profiles: profile.NewService(st),
-		economy:  ec,
-		planner:  pl,
-		catalog:  cat,
-		tactics:  tac,
-		coach:    coach.NewService(st, pl, ec),
-		captures: captures.NewManager(e.ShotsDir, st),
+		emu:       e,
+		store:     st,
+		data:      gd,
+		profiles:  profile.NewService(st),
+		economy:   ec,
+		planner:   pl,
+		catalog:   cat,
+		tactics:   tac,
+		coach:     coach.NewService(st, pl, ec),
+		builds:      build.NewService(st),
+		templates:   tpls,
+		classGuides: guides,
+		captures:    captures.NewManager(e.ShotsDir, st),
 	}
 	a.hdvQueue = economy.NewHDVQueue(a.economy, func(snap economy.HDVQueueSnapshot) {
 		if a.ctx != nil {
@@ -220,16 +229,40 @@ func (a *App) EmuStatus() emu.Status {
 }
 
 func (a *App) StartEmu(snap bool) error {
-	var opts []emu.StartOption
+	var layout snapLayout
 	if snap {
-		layout := computeSnapLayout()
-		opts = append(opts, emu.WithWindowPosition(layout.EmuX, layout.EmuY))
+		layout = computeSnapLayout()
 		if a.ctx != nil {
 			runtime.WindowSetPosition(a.ctx, layout.HudX, layout.HudY)
 			runtime.WindowSetSize(a.ctx, layout.HudW, layout.HudH)
 		}
 	}
-	return a.emu.Start(opts...)
+	if err := a.emu.Start(); err != nil {
+		return err
+	}
+	if snap {
+		ctx := a.ctx
+		go func() {
+			deadline := time.Now().Add(15 * time.Second)
+			ticker := time.NewTicker(500 * time.Millisecond)
+			defer ticker.Stop()
+			for time.Now().Before(deadline) {
+				if positionEmulatorWindow(layout.EmuX, layout.EmuY, layout.EmuW, layout.EmuH) {
+					return
+				}
+				if ctx != nil {
+					select {
+					case <-ctx.Done():
+						return
+					case <-ticker.C:
+					}
+				} else {
+					<-ticker.C
+				}
+			}
+		}()
+	}
+	return nil
 }
 
 func (a *App) StopEmu() error {
@@ -802,4 +835,322 @@ func (a *App) SaveGoalBuild(gb store.GoalBuild) (store.GoalBuild, error) {
 
 func (a *App) DeleteGoalBuild(id int64) error {
 	return a.store.DeleteGoalBuild(id)
+}
+
+func (a *App) ensureTemplates() *build.TemplateCatalog {
+	if a.templates == nil {
+		a.templates, _ = build.LoadTemplates("")
+	}
+	return a.templates
+}
+
+func (a *App) ListBuildTemplates() []build.BuildTemplate {
+	cat := a.ensureTemplates()
+	if cat == nil {
+		return []build.BuildTemplate{}
+	}
+	return cat.Templates
+}
+
+func (a *App) upsertGoalBuildByNameLevel(gb store.GoalBuild) (store.GoalBuild, error) {
+	existing, err := a.store.ListGoalBuilds(gb.ProfileID)
+	if err == nil {
+		wantName := strings.TrimSpace(gb.Name)
+		for _, ex := range existing {
+			if strings.EqualFold(strings.TrimSpace(ex.Name), wantName) && ex.TargetLevel == gb.TargetLevel {
+				return ex, nil
+			}
+		}
+	}
+	return a.store.SaveGoalBuild(gb)
+}
+
+func (a *App) ApplyBuildTemplate(templateIDOrLevel string, pin bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	cat := a.ensureTemplates()
+	tpl, ok := cat.FindTemplate(templateIDOrLevel)
+	if !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	gb, err := a.upsertGoalBuildByNameLevel(build.ToGoalBuild(tpl, p.ID))
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if pin {
+		list, _, err := a.builds.PinAndSync(p, a.data, gb.ID)
+		return list, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) ensureClassGuides() (*build.ClassGuideCatalog, error) {
+	if a.classGuides != nil {
+		return a.classGuides, nil
+	}
+	cat, err := build.LoadClassGuides("")
+	if err != nil {
+		return nil, err
+	}
+	a.classGuides = cat
+	return a.classGuides, nil
+}
+
+func (a *App) ListClassGuides() ([]build.ClassGuide, error) {
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return nil, err
+	}
+	return cat.Classes, nil
+}
+
+func (a *App) GetClassRoadmap(className, variationID string, currentLevel int) (build.ClassRoadmap, error) {
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return build.ClassRoadmap{}, err
+	}
+	if strings.TrimSpace(className) == "" || currentLevel <= 0 {
+		if p, err := a.profiles.Active(); err == nil {
+			if strings.TrimSpace(className) == "" {
+				className = p.Class
+			}
+			if currentLevel <= 0 {
+				currentLevel = p.Level
+			}
+		}
+	}
+	return cat.BuildRoadmap(className, variationID, currentLevel)
+}
+
+func (a *App) ApplyClassStageBuild(classID, variationID string, targetLevel int, pin bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	rm, err := cat.BuildRoadmap(classID, variationID, p.Level)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	var chosen *build.RoadmapStage
+	for i := range rm.Stages {
+		if rm.Stages[i].TargetLevel == targetLevel {
+			chosen = &rm.Stages[i]
+			break
+		}
+	}
+	if chosen == nil {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	gb, err := a.upsertGoalBuildByNameLevel(build.StageToGoalBuild(rm.Class.Name, rm.Variation.Name, *chosen, p.ID))
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if pin {
+		list, _, err := a.builds.PinAndSync(p, a.data, gb.ID)
+		return list, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) ImportBuildText(name string, targetLevel int, rawText string, pin bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	res := build.ParseBuildText(rawText, a.data)
+	if strings.TrimSpace(name) != "" {
+		res.Name = strings.TrimSpace(name)
+	}
+	if targetLevel > 0 {
+		res.TargetLevel = targetLevel
+	}
+	gb, err := a.upsertGoalBuildByNameLevel(store.GoalBuild{
+		ProfileID:     p.ID,
+		Name:          res.Name,
+		TargetLevel:   res.TargetLevel,
+		Slots:         res.Slots,
+		OwnedSlots:    map[string]bool{},
+		ModeOverrides: map[string]string{},
+	})
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if pin {
+		list, _, err := a.builds.PinAndSync(p, a.data, gb.ID)
+		return list, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) ImportBuildFromScreenshot(filename, name string, targetLevel int, pin bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	shotPath := filepath.Join(a.emu.ShotsDir, filepath.Base(filename))
+	pngBytes, err := os.ReadFile(shotPath)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	vc, _ := a.visionClient()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	res, err := build.ImportFromScreenshot(ctx, vc, pngBytes, a.data)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if strings.TrimSpace(name) != "" {
+		res.Name = strings.TrimSpace(name)
+	}
+	if targetLevel > 0 {
+		res.TargetLevel = targetLevel
+	}
+	gb, err := a.upsertGoalBuildByNameLevel(store.GoalBuild{
+		ProfileID:     p.ID,
+		Name:          res.Name,
+		TargetLevel:   res.TargetLevel,
+		Slots:         res.Slots,
+		OwnedSlots:    map[string]bool{},
+		ModeOverrides: map[string]string{},
+	})
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if pin {
+		list, _, err := a.builds.PinAndSync(p, a.data, gb.ID)
+		return list, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) PriceGoalBuild(id int64) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, id)
+	if err != nil || !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) PinGoalBuild(id int64) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if id <= 0 {
+		if err := a.store.PinGoalBuild(p.ID, 0); err != nil {
+			return build.BuildShoppingList{}, err
+		}
+		return build.BuildShoppingList{}, nil
+	}
+	list, _, err := a.builds.PinAndSync(p, a.data, id)
+	return list, err
+}
+
+func (a *App) ToggleBuildSlotOwned(buildID int64, slot string, owned bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	if owned {
+		gb.OwnedSlots[slot] = true
+	} else {
+		delete(gb.OwnedSlots, slot)
+	}
+	gb, err = a.store.SaveGoalBuild(gb)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) SetBuildSlotMode(buildID int64, slot, mode string) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	if mode == "" || mode == "auto" {
+		delete(gb.ModeOverrides, slot)
+	} else {
+		gb.ModeOverrides[slot] = mode
+	}
+	gb, err = a.store.SaveGoalBuild(gb)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) FeedBuildMissingToWatchlist(buildID int64) ([]string, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return nil, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return nil, os.ErrNotExist
+	}
+	list, err := a.builds.PriceBuild(p, a.data, gb)
+	if err != nil {
+		return nil, err
+	}
+	return a.builds.FeedMissingPricesToWatchlist(p.ID, list)
+}
+
+func (a *App) FindBuildUpgrades(buildID int64, slot string, maxBudget int64, includeUnsafe bool) (build.UpgradeReport, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.UpgradeReport{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.UpgradeReport{}, os.ErrNotExist
+	}
+	return a.builds.FindUpgrades(p, a.data, gb, build.UpgradeOptions{
+		Slot:          slot,
+		MaxBudget:     maxBudget,
+		IncludeUnsafe: includeUnsafe,
+	})
+}
+
+func (a *App) ApplyBuildUpgrade(buildID int64, slot, itemName string) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	gb, ok, err := a.store.GetGoalBuild(p.ID, buildID)
+	if err != nil || !ok {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	normSlot := build.NormalizeSlot(slot)
+	if normSlot == "" {
+		normSlot = slot
+	}
+	if gb.Slots == nil {
+		gb.Slots = map[string]string{}
+	}
+	gb.Slots[normSlot] = itemName
+	delete(gb.OwnedSlots, normSlot)
+	gb, err = a.store.SaveGoalBuild(gb)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
 }

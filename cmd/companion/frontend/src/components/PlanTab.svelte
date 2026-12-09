@@ -185,6 +185,12 @@
             {bp.budget_gap && bp.budget_gap > 0 ? `Gap: ${formatKamas(bp.budget_gap)}` : 'Budget Ready!'}
           </span>
         </div>
+        {#if brief.pinned_build}
+          <p class="muted small" style="margin-top: 4px;">
+            Pinned Goal: <strong>{brief.pinned_build.build_name}</strong> (Lv {brief.pinned_build.target_level} ·
+            {brief.pinned_build.owned_count}/{brief.pinned_build.filled_slots} owned · Remaining {formatKamas(brief.pinned_build.remaining_cost)})
+          </p>
+        {/if}
       </section>
     {/if}
 

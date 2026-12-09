@@ -43,18 +43,26 @@ type Profession struct {
 	Category string `json:"category"` // crafting | gathering
 }
 
+// ItemConditions represents equip conditions for an item or trophy in Dofus Touch.
+type ItemConditions struct {
+	MaxSetBonus int            `json:"max_set_bonus,omitempty"` // e.g. 1 for "< 2 set bonus" (Nomad, Shaker)
+	MinStats    map[string]int `json:"min_stats,omitempty"`     // e.g. {"intelligence": 150}
+	MaxStats    map[string]int `json:"max_stats,omitempty"`
+}
+
 // Item represents an equipment piece, resource, or consumable.
 type Item struct {
-	ID                int            `json:"id"`
-	Name              string         `json:"name"`
-	Type              string         `json:"type"` // resource | equipment | consumable
-	Level             int            `json:"level"`
-	Slot              string         `json:"slot,omitempty"`
-	SetName           string         `json:"set_name,omitempty"`
-	Stats             map[string]int `json:"stats,omitempty"`
-	ImageURL          string         `json:"image_url,omitempty"`
-	Description       string         `json:"description,omitempty"`
-	ClassRestrictions []string       `json:"class_restrictions,omitempty"`
+	ID                int             `json:"id"`
+	Name              string          `json:"name"`
+	Type              string          `json:"type"` // resource | equipment | consumable
+	Level             int             `json:"level"`
+	Slot              string          `json:"slot,omitempty"`
+	SetName           string          `json:"set_name,omitempty"`
+	Stats             map[string]int  `json:"stats,omitempty"`
+	Conditions        *ItemConditions `json:"conditions,omitempty"`
+	ImageURL          string          `json:"image_url,omitempty"`
+	Description       string          `json:"description,omitempty"`
+	ClassRestrictions []string        `json:"class_restrictions,omitempty"`
 }
 
 // RecipeIngredient is a single required item and quantity for a craft.

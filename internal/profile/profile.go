@@ -60,7 +60,15 @@ func (s *Service) Update(p store.Profile) (store.Profile, error) {
 }
 
 func (s *Service) Delete(id int64) error {
-	return s.store.DeleteProfile(id)
+	if err := s.store.DeleteProfile(id); err != nil {
+		return err
+	}
+	if cfg, err := s.store.GetAppSettings(); err == nil && cfg.ActiveProfileID == id {
+		if remaining, err := s.store.ListProfiles(); err == nil && len(remaining) > 0 {
+			_ = s.store.SetActiveProfile(remaining[0].ID)
+		}
+	}
+	return nil
 }
 
 func (s *Service) Switch(id int64) (store.Profile, error) {

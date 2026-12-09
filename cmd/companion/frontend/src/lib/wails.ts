@@ -336,6 +336,17 @@ export interface TrackGroup {
   items: MilestoneStatus[];
 }
 
+export interface PinnedBuildSummary {
+  build_id: number;
+  build_name: string;
+  target_level: number;
+  remaining_cost: number;
+  budget_gap: number;
+  owned_count: number;
+  filled_slots: number;
+  missing_prices?: string[];
+}
+
 export interface SessionBrief {
   profile_id: number;
   profile_name: string;
@@ -351,6 +362,7 @@ export interface SessionBrief {
   recommended_min: number;
   tracks: TrackGroup[];
   next_gear_breakpoint?: MilestoneStatus;
+  pinned_build?: PinnedBuildSummary;
   total_completed: number;
   total_milestones: number;
 }
@@ -423,9 +435,175 @@ export interface GoalBuild {
   name: string;
   target_level: number;
   slots: Record<string, string>;
+  owned_slots: Record<string, boolean>;
+  mode_overrides: Record<string, string>;
+  is_pinned: boolean;
   notes: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface BuildTemplate {
+  id: string;
+  name: string;
+  level: number;
+  role: string;
+  elements: string[];
+  target_ap_mp: string;
+  notes: string;
+  slots: Record<string, string>;
+}
+
+export interface ClassVariation {
+  id: string;
+  name: string;
+  element: 'water' | 'earth' | 'fire' | 'air' | 'wisdom' | 'multi' | string;
+  playstyle: string;
+  recommended: boolean;
+  difficulty: string;
+  summary: string;
+  stat_allocation: string;
+  key_spells: string[];
+}
+
+export interface ClassGuide {
+  id: string;
+  name: string;
+  aliases: string[];
+  role_summary: string;
+  variations: ClassVariation[];
+}
+
+export interface RoadmapStage {
+  min_level: number;
+  max_level: number;
+  target_level: number;
+  title: string;
+  target_ap_mp: string;
+  key_sets: string[];
+  slots: Record<string, string>;
+  progression_tip: string;
+  status: 'completed' | 'current' | 'next' | 'upcoming';
+}
+
+export interface ClassRoadmap {
+  class: ClassGuide;
+  variation: ClassVariation;
+  current_level: number;
+  next_target_level: number;
+  stages: RoadmapStage[];
+}
+
+export interface SlotPriceLine {
+  slot: string;
+  slot_label: string;
+  item_id: number;
+  item_name: string;
+  owned: boolean;
+  craftable: boolean;
+  buy_price: number;
+  craft_cost: number;
+  recommended_mode: string;
+  mode_override: string;
+  effective_mode: string;
+  missing_buy_price: boolean;
+  missing_craft_mats: number;
+  freshness?: string;
+}
+
+export interface LotMixResult {
+  required_qty: number;
+  bought_qty: number;
+  leftover_qty: number;
+  count_1: number;
+  count_10: number;
+  count_100: number;
+  total_cost: number;
+  unit_cost: number;
+  missing: boolean;
+}
+
+export interface ShoppingMaterial {
+  item_id: number;
+  item_name: string;
+  total_qty: number;
+  used_by: string[];
+  lot_mix: LotMixResult;
+  price_unit: number;
+  price_10: number;
+  price_100: number;
+  freshness?: string;
+  missing_hdv: boolean;
+}
+
+export interface BuildShoppingList {
+  build_id: number;
+  build_name: string;
+  target_level: number;
+  is_pinned: boolean;
+  server: string;
+  profile_budget: number;
+  filled_slots: number;
+  owned_count: number;
+  slots: SlotPriceLine[];
+  craft_materials: ShoppingMaterial[];
+  total_buy_only_cost: number;
+  total_optimal_cost: number;
+  owned_value: number;
+  remaining_cost: number;
+  budget_gap: number;
+  craft_savings: number;
+  missing_prices: string[];
+}
+
+export interface ConditionViolation {
+  slot: string;
+  item_name: string;
+  kind: 'level' | 'class' | 'trophy_set_bonus' | 'min_stat' | 'max_stat' | string;
+  message: string;
+}
+
+export interface BuildEval {
+  total_stats: Record<string, number>;
+  item_stats: Record<string, number>;
+  set_bonuses: Record<string, number>;
+  set_counts: Record<string, number>;
+  active_set_bonuses: Record<string, Record<string, number>>;
+  total_set_bonus_count: number;
+}
+
+export interface UpgradeSuggestion {
+  slot: string;
+  slot_label: string;
+  current_item: string;
+  candidate_id: number;
+  candidate_name: string;
+  candidate_level: number;
+  cost: number;
+  cost_source: 'buy' | 'craft' | 'unknown' | string;
+  missing_price: boolean;
+  net_stat_delta: Record<string, number>;
+  set_bonus_delta: Record<string, number>;
+  score_delta: number;
+  roi_per_100k: number;
+  safe: boolean;
+  breaks_set_ap: boolean;
+  breaks_set_mp: boolean;
+  warnings?: string[];
+  violations?: ConditionViolation[];
+}
+
+export interface UpgradeReport {
+  build_id: number;
+  build_name: string;
+  server: string;
+  profile_level: number;
+  profile_class: string;
+  budget: number;
+  current_eval: BuildEval;
+  current_violations?: ConditionViolation[];
+  suggestions: UpgradeSuggestion[];
+  rejected_count: number;
 }
 
 interface WailsWindow extends Window {
@@ -623,4 +801,28 @@ export const api = {
   listGoalBuilds: () => call<GoalBuild[]>('ListGoalBuilds'),
   saveGoalBuild: (gb: GoalBuild) => call<GoalBuild>('SaveGoalBuild', gb),
   deleteGoalBuild: (id: number) => call<void>('DeleteGoalBuild', id),
+  listBuildTemplates: () => call<BuildTemplate[]>('ListBuildTemplates'),
+  applyBuildTemplate: (templateIDOrLevel: string, pin: boolean) =>
+    call<BuildShoppingList>('ApplyBuildTemplate', templateIDOrLevel, pin),
+  listClassGuides: () => call<ClassGuide[]>('ListClassGuides'),
+  getClassRoadmap: (className: string, variationID: string, currentLevel: number) =>
+    call<ClassRoadmap>('GetClassRoadmap', className, variationID, currentLevel),
+  applyClassStageBuild: (classID: string, variationID: string, targetLevel: number, pin: boolean) =>
+    call<BuildShoppingList>('ApplyClassStageBuild', classID, variationID, targetLevel, pin),
+  importBuildText: (name: string, targetLevel: number, rawText: string, pin: boolean) =>
+    call<BuildShoppingList>('ImportBuildText', name, targetLevel, rawText, pin),
+  importBuildFromScreenshot: (filename: string, name: string, targetLevel: number, pin: boolean) =>
+    call<BuildShoppingList>('ImportBuildFromScreenshot', filename, name, targetLevel, pin),
+  priceGoalBuild: (id: number) => call<BuildShoppingList>('PriceGoalBuild', id),
+  pinGoalBuild: (id: number) => call<BuildShoppingList>('PinGoalBuild', id),
+  toggleBuildSlotOwned: (buildID: number, slot: string, owned: boolean) =>
+    call<BuildShoppingList>('ToggleBuildSlotOwned', buildID, slot, owned),
+  setBuildSlotMode: (buildID: number, slot: string, mode: string) =>
+    call<BuildShoppingList>('SetBuildSlotMode', buildID, slot, mode),
+  feedBuildMissingToWatchlist: (buildID: number) =>
+    call<string[]>('FeedBuildMissingToWatchlist', buildID),
+  findBuildUpgrades: (buildID: number, slot: string, maxBudget: number, includeUnsafe: boolean) =>
+    call<UpgradeReport>('FindBuildUpgrades', buildID, slot, maxBudget, includeUnsafe),
+  applyBuildUpgrade: (buildID: number, slot: string, itemName: string) =>
+    call<BuildShoppingList>('ApplyBuildUpgrade', buildID, slot, itemName),
 };

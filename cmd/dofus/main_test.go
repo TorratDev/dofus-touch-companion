@@ -66,4 +66,22 @@ func TestCLIEndToEnd(t *testing.T) {
 	if out := runCmd("fight", "card", "104"); !strings.Contains(out, "Ancestral Treechnid") || !strings.Contains(out, "fire") {
 		t.Fatalf("unexpected fight card output: %s", out)
 	}
+	if out := runCmd("build", "templates"); !strings.Contains(out, "touch-lv60-blop-gelano") || !strings.Contains(out, "199") {
+		t.Fatalf("unexpected build templates output: %s", out)
+	}
+	if out := runCmd("build", "template", "60", "-pin"); !strings.Contains(out, "Lv 60 Blop & Gelano Core") || !strings.Contains(out, "pinned=true") {
+		t.Fatalf("unexpected build template 60 output: %s", out)
+	}
+	if out := runCmd("build", "list"); !strings.Contains(out, "Lv 60 Blop & Gelano Core") {
+		t.Fatalf("unexpected build list output: %s", out)
+	}
+	if out := runCmd("build", "own", "1", "ring1", "true"); !strings.Contains(out, "ring1") {
+		t.Fatalf("unexpected build own output: %s", out)
+	}
+	if out := runCmd("build", "feed-hdv", "1"); !strings.Contains(out, "HDV watchlist") {
+		t.Fatalf("unexpected build feed-hdv output: %s", out)
+	}
+	if out := runCmd("build", "upgrades", "1"); !strings.Contains(out, "Upgrades for Build #1") {
+		t.Fatalf("unexpected build upgrades output: %s", out)
+	}
 }

@@ -43,6 +43,8 @@ input, select, textarea {
   border: 1px solid var(--line);
   border-radius: 6px;
   padding: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 button {
@@ -78,6 +80,7 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 12px;
+  min-width: 0;
 }
 
 h2 {
