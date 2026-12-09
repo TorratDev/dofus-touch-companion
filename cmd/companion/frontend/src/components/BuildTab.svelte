@@ -63,8 +63,30 @@
     }
   }
 
-  async function applyRoadmapStage(stage: RoadmapStage) {
+  function findSavedStageBuild(st: RoadmapStage): GoalBuild | undefined {
+    if (!roadmap) return undefined;
+    const newName = `${roadmap.class.name} · ${roadmap.variation.name}`.toLowerCase();
+    const legacyName = `${roadmap.class.name} ${roadmap.variation.name} (Lv ${st.target_level})`.toLowerCase();
+    return builds.find(
+      (b) =>
+        b.target_level === st.target_level &&
+        (b.name.trim().toLowerCase() === newName || b.name.trim().toLowerCase() === legacyName),
+    );
+  }
+
+  function findSavedTemplateBuild(tpl: BuildTemplate): GoalBuild | undefined {
+    const want = tpl.name.trim().toLowerCase();
+    return builds.find((b) => b.target_level === tpl.level && b.name.trim().toLowerCase() === want);
+  }
+
+  async function applyRoadmapStage(st: RoadmapStage) {
     if (!roadmap) return;
+    const existing = findSavedStageBuild(st);
+    if (existing?.is_pinned) return;
+    if (existing) {
+      await pinBuild(existing.id);
+      return;
+    }
     busy = true;
     errorMsg = '';
     statusMsg = '';
@@ -72,7 +94,7 @@
       const res = await api.applyClassStageBuild(
         roadmap.class.id,
         roadmap.variation.id,
-        stage.target_level,
+        st.target_level,
         true,
       );
       shopping = res;
@@ -350,6 +372,7 @@
 
           <div class="stage-list">
             {#each roadmap.stages as st}
+              {@const savedStage = findSavedStageBuild(st)}
               <div class="stage-card" class:current={st.status === 'current'} class:next={st.status === 'next'} class:done={st.status === 'completed'}>
                 <div class="row-between">
                   <div>
@@ -359,8 +382,16 @@
                     <strong>Lv {st.min_level}–{st.max_level}</strong>
                     <span class="muted small">· {st.target_ap_mp}</span>
                   </div>
-                  <button class="primary mini" disabled={busy} onclick={() => applyRoadmapStage(st)}>
-                    Load &amp; Pin (Lv {st.target_level})
+                  <button
+                    class="primary mini"
+                    disabled={busy || Boolean(savedStage?.is_pinned)}
+                    onclick={() => applyRoadmapStage(st)}
+                  >
+                    {savedStage?.is_pinned
+                      ? '📌 Pinned'
+                      : savedStage
+                        ? `Pin (Lv ${st.target_level})`
+                        : `Load & Pin (Lv ${st.target_level})`}
                   </button>
                 </div>
                 <div class="small"><strong>{st.title}</strong></div>
@@ -374,10 +405,11 @@
     {:else if importMode === 'templates'}
       <div class="tpl-grid">
         {#each templates as tpl}
-          <button class="tpl-btn" disabled={busy} onclick={() => applyTemplate(tpl)}>
-            <strong>Lv {tpl.level}</strong>
+          {@const savedTpl = findSavedTemplateBuild(tpl)}
+          <button class="tpl-btn" disabled={busy || Boolean(savedTpl?.is_pinned)} onclick={() => applyTemplate(tpl)}>
+            <strong>Lv {tpl.level} {savedTpl?.is_pinned ? '📌' : ''}</strong>
             <span class="small">{tpl.name}</span>
-            <span class="muted small">{tpl.target_ap_mp}</span>
+            <span class="muted small">{savedTpl?.is_pinned ? 'Pinned' : tpl.target_ap_mp}</span>
           </button>
         {/each}
       </div>

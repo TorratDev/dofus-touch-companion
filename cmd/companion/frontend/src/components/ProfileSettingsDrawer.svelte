@@ -17,23 +17,71 @@
     onChanged: () => Promise<void>;
   } = $props();
 
+  const DOFUS_TOUCH_CLASSES = [
+    'Feca', 'Osamodas', 'Enutrof', 'Sram',
+    'Xelor', 'Ecaflip', 'Eniripsa', 'Iop',
+    'Cra', 'Sadida', 'Sacrier', 'Pandawa',
+    'Rogue', 'Masqueraider', 'Foggernaut', 'Bellade',
+  ];
+
+  const DOFUS_TOUCH_SERVERS = [
+    'Talok', 'Oshimo', 'Terra Cogita', 'Herdegrize',
+    'Tiliwan', 'Kelerog', 'Blair', 'Epsilon',
+  ];
+
+  const DOFUS_TOUCH_PROFESSIONS = [
+    'Alchemist', 'Baker', 'Blacksmith',
+    'Butcher', 'Carver', 'Farmer',
+    'Fisherman', 'Fishmonger', 'Handyman',
+    'Hunter', 'Jeweller', 'Lumberjack',
+    'Miner', 'Shoemaker', 'Tailor',
+    'Costumagus', 'Jewelmagus', 'Shoemagus',
+  ];
+
+  const DOFUS_TOUCH_ELEMENTS = [
+    { id: 'water', label: 'Chance' },
+    { id: 'earth', label: 'Strength' },
+    { id: 'fire', label: 'Intel' },
+    { id: 'air', label: 'Agility' },
+    { id: 'wisdom', label: 'Wisdom' },
+  ];
+
   let newName = $state('');
   let newClass = $state('Cra');
   let newLevel = $state(1);
   let newServer = $state('Talok');
-  let profText = $state('');
+  let selectedProfessions = $state<string[]>([]);
+  let selectedElements = $state<string[]>([]);
   let msg = $state('');
+  let confirmDeleteId = $state<number | null>(null);
 
   $effect(() => {
     if (active) {
-      profText = active.professions?.join(', ') || '';
+      selectedProfessions = [...(active.professions ?? [])];
+      selectedElements = [...(active.elements ?? [])];
     }
   });
 
+  function toggleItem(list: string[], value: string): string[] {
+    return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
+  }
+
   async function switchTo(id: number) {
+    confirmDeleteId = null;
     await api.switchProfile(id);
     await onChanged();
     msg = 'Switched active character';
+  }
+
+  async function deleteCharacter(p: Profile) {
+    if (confirmDeleteId !== p.id) {
+      confirmDeleteId = p.id;
+      return;
+    }
+    await api.deleteProfile(p.id);
+    confirmDeleteId = null;
+    await onChanged();
+    msg = `Deleted ${p.name}`;
   }
 
   async function createCharacter(e: Event) {
@@ -61,7 +109,8 @@
 
   async function saveActive() {
     if (!active) return;
-    active.professions = profText.split(',').map(s => s.trim()).filter(Boolean);
+    active.professions = [...selectedProfessions];
+    active.elements = [...selectedElements];
     await api.saveProfile(active);
     await onChanged();
     msg = 'Profile updated';
@@ -87,17 +136,36 @@
         <h2>Characters</h2>
         <div class="char-list">
           {#each profiles as p}
-            <button class={active?.id === p.id ? 'primary' : ''} onclick={() => switchTo(p.id)}>
-              {p.name} (Lv.{p.level} {p.class} · {p.server})
-            </button>
+            <div class="char-row">
+              <button class={active?.id === p.id ? 'primary' : ''} onclick={() => switchTo(p.id)}>
+                {p.name} (Lv.{p.level} {p.class} · {p.server})
+              </button>
+              <button
+                type="button"
+                class="danger del-btn"
+                disabled={profiles.length <= 1}
+                title={profiles.length <= 1 ? 'Create another character before deleting the last one' : 'Delete character'}
+                onclick={() => deleteCharacter(p)}
+              >
+                {confirmDeleteId === p.id ? 'Confirm?' : '✕'}
+              </button>
+            </div>
           {/each}
         </div>
         <form class="form-grid" onsubmit={createCharacter}>
           <input placeholder="New character name" bind:value={newName} required />
           <div class="row-3">
-            <input placeholder="Class" bind:value={newClass} />
+            <select aria-label="Class" bind:value={newClass}>
+              {#each DOFUS_TOUCH_CLASSES as cls}
+                <option value={cls}>{cls}</option>
+              {/each}
+            </select>
             <input type="number" min="1" max="200" bind:value={newLevel} />
-            <input placeholder="Server" bind:value={newServer} />
+            <select aria-label="Server" bind:value={newServer}>
+              {#each DOFUS_TOUCH_SERVERS as srv}
+                <option value={srv}>{srv}</option>
+              {/each}
+            </select>
           </div>
           <button type="submit">Add Character</button>
         </form>
@@ -107,12 +175,64 @@
         <section class="card">
           <h2>Active Character ({active.name})</h2>
           <div class="form-grid">
-            <div class="row-3">
+            <div class="row-2">
+              <label>
+                Class
+                <select bind:value={active.class}>
+                  {#if active.class && !DOFUS_TOUCH_CLASSES.includes(active.class)}
+                    <option value={active.class}>{active.class}</option>
+                  {/if}
+                  {#each DOFUS_TOUCH_CLASSES as cls}
+                    <option value={cls}>{cls}</option>
+                  {/each}
+                </select>
+              </label>
               <label>Level <input type="number" min="1" max="200" bind:value={active.level} /></label>
-              <label>Server <input bind:value={active.server} /></label>
+            </div>
+            <div class="row-2">
+              <label>
+                Server
+                <select bind:value={active.server}>
+                  {#if active.server && !DOFUS_TOUCH_SERVERS.includes(active.server)}
+                    <option value={active.server}>{active.server}</option>
+                  {/if}
+                  {#each DOFUS_TOUCH_SERVERS as srv}
+                    <option value={srv}>{srv}</option>
+                  {/each}
+                </select>
+              </label>
               <label>Budget <input type="number" min="0" bind:value={active.budget} /></label>
             </div>
-            <label>Professions <input bind:value={profText} placeholder="Tailor, Alchemist" /></label>
+            <div class="field-group">
+              <span class="field-title">Elements</span>
+              <div class="elem-grid">
+                {#each DOFUS_TOUCH_ELEMENTS as el}
+                  <button
+                    type="button"
+                    class="opt-pill"
+                    class:active={selectedElements.includes(el.id)}
+                    onclick={() => (selectedElements = toggleItem(selectedElements, el.id))}
+                  >
+                    {el.label}
+                  </button>
+                {/each}
+              </div>
+            </div>
+            <div class="field-group">
+              <span class="field-title">Professions ({selectedProfessions.length})</span>
+              <div class="pill-grid">
+                {#each DOFUS_TOUCH_PROFESSIONS as prof}
+                  <button
+                    type="button"
+                    class="opt-pill"
+                    class:active={selectedProfessions.includes(prof)}
+                    onclick={() => (selectedProfessions = toggleItem(selectedProfessions, prof))}
+                  >
+                    {prof}
+                  </button>
+                {/each}
+              </div>
+            </div>
             <label class="inline"><input type="checkbox" bind:checked={active.bonus_pack} /> Bonus Pack active</label>
             <button class="primary" onclick={saveActive}>Save Character</button>
           </div>
@@ -175,13 +295,21 @@
   .drawer { width: min(390px, 100vw); height: 100%; overflow-y: auto; overflow-x: hidden; background: var(--bg); padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; border-left: 1px solid var(--line); }
   .row-between { display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: 8px; }
   .char-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 10px; }
-  .char-list button { width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .char-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+  .char-row button:first-child { width: 100%; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .del-btn { padding: 6px 8px; font-size: 11px; white-space: nowrap; }
   .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
   .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
   .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
   .row-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-width: 0; }
   label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; font-size: 11px; color: var(--muted); min-width: 0; }
   label.inline { display: flex; align-items: center; gap: 6px; color: var(--fg); font-size: 12px; }
+  .field-group { display: grid; gap: 4px; min-width: 0; }
+  .field-title { font-size: 11px; color: var(--muted); }
+  .elem-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+  .pill-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .opt-pill { padding: 4px 6px; font-size: 11px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-pill.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
   .drawer input:not([type="checkbox"]), .drawer select { width: 100%; min-width: 0; }
   .hint { margin: 0; font-size: 11px; color: var(--muted); }
   .ok { color: var(--accent); font-size: 12px; margin: 0; }

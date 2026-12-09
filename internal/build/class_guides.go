@@ -337,7 +337,7 @@ func StageToGoalBuild(className, variationName string, stage RoadmapStage, profi
 	}
 	return store.GoalBuild{
 		ProfileID:     profileID,
-		Name:          fmt.Sprintf("%s %s (Lv %d)", className, variationName, stage.TargetLevel),
+		Name:          fmt.Sprintf("%s · %s", className, variationName),
 		TargetLevel:   stage.TargetLevel,
 		Slots:         slots,
 		OwnedSlots:    map[string]bool{},
