@@ -27,12 +27,19 @@ npm run build
 cd ../../..
 ```
 
-Run or build the native Windows HUD (no CGO required):
+Run or build the native Windows HUD (no CGO required; Wails v2 requires `-tags desktop,production`):
 
 ```powershell
-go run ./cmd/companion
-# or build a standalone binary:
-go build -o companion.exe ./cmd/companion
+go run -tags desktop,production ./cmd/companion
+# or build a standalone binary (add -ldflags "-H windowsgui" to hide the console window):
+go build -tags desktop,production -o companion.exe ./cmd/companion
+```
+
+Alternatively, with the Wails CLI installed:
+
+```powershell
+cd cmd/companion
+wails dev   # or: wails build
 ```
 
 Features:
