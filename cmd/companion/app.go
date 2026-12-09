@@ -839,6 +839,19 @@ func (a *App) ListBuildTemplates() []build.BuildTemplate {
 	return cat.Templates
 }
 
+func (a *App) upsertGoalBuildByNameLevel(gb store.GoalBuild) (store.GoalBuild, error) {
+	existing, err := a.store.ListGoalBuilds(gb.ProfileID)
+	if err == nil {
+		wantName := strings.TrimSpace(gb.Name)
+		for _, ex := range existing {
+			if strings.EqualFold(strings.TrimSpace(ex.Name), wantName) && ex.TargetLevel == gb.TargetLevel {
+				return ex, nil
+			}
+		}
+	}
+	return a.store.SaveGoalBuild(gb)
+}
+
 func (a *App) ApplyBuildTemplate(templateIDOrLevel string, pin bool) (build.BuildShoppingList, error) {
 	p, err := a.profiles.Active()
 	if err != nil {
@@ -849,7 +862,7 @@ func (a *App) ApplyBuildTemplate(templateIDOrLevel string, pin bool) (build.Buil
 	if !ok {
 		return build.BuildShoppingList{}, os.ErrNotExist
 	}
-	gb, err := a.store.SaveGoalBuild(build.ToGoalBuild(tpl, p.ID))
+	gb, err := a.upsertGoalBuildByNameLevel(build.ToGoalBuild(tpl, p.ID))
 	if err != nil {
 		return build.BuildShoppingList{}, err
 	}
@@ -921,7 +934,7 @@ func (a *App) ApplyClassStageBuild(classID, variationID string, targetLevel int,
 	if chosen == nil {
 		return build.BuildShoppingList{}, os.ErrNotExist
 	}
-	gb, err := a.store.SaveGoalBuild(build.StageToGoalBuild(rm.Class.Name, rm.Variation.Name, *chosen, p.ID))
+	gb, err := a.upsertGoalBuildByNameLevel(build.StageToGoalBuild(rm.Class.Name, rm.Variation.Name, *chosen, p.ID))
 	if err != nil {
 		return build.BuildShoppingList{}, err
 	}
@@ -944,7 +957,7 @@ func (a *App) ImportBuildText(name string, targetLevel int, rawText string, pin 
 	if targetLevel > 0 {
 		res.TargetLevel = targetLevel
 	}
-	gb, err := a.store.SaveGoalBuild(store.GoalBuild{
+	gb, err := a.upsertGoalBuildByNameLevel(store.GoalBuild{
 		ProfileID:     p.ID,
 		Name:          res.Name,
 		TargetLevel:   res.TargetLevel,
@@ -985,7 +998,7 @@ func (a *App) ImportBuildFromScreenshot(filename, name string, targetLevel int, 
 	if targetLevel > 0 {
 		res.TargetLevel = targetLevel
 	}
-	gb, err := a.store.SaveGoalBuild(store.GoalBuild{
+	gb, err := a.upsertGoalBuildByNameLevel(store.GoalBuild{
 		ProfileID:     p.ID,
 		Name:          res.Name,
 		TargetLevel:   res.TargetLevel,
