@@ -401,8 +401,9 @@
   .shop-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); margin-bottom: 4px; }
   .shop-list { margin: 0; padding-left: 16px; display: grid; gap: 3px; }
   .link-btn { padding: 1px 6px; font-size: 10px; color: var(--warn); }
-  .form-grid { display: grid; gap: 8px; }
-  .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .row-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+  .form-grid input:not([type="checkbox"]), .form-grid select { width: 100%; min-width: 0; }
   .pos { color: var(--accent); font-weight: 600; }
   .neg, .bad { color: var(--bad); }
   .stale { color: var(--warn); }

@@ -452,6 +452,46 @@ export interface BuildTemplate {
   slots: Record<string, string>;
 }
 
+export interface ClassVariation {
+  id: string;
+  name: string;
+  element: 'water' | 'earth' | 'fire' | 'air' | 'wisdom' | 'multi' | string;
+  playstyle: string;
+  recommended: boolean;
+  difficulty: string;
+  summary: string;
+  stat_allocation: string;
+  key_spells: string[];
+}
+
+export interface ClassGuide {
+  id: string;
+  name: string;
+  aliases: string[];
+  role_summary: string;
+  variations: ClassVariation[];
+}
+
+export interface RoadmapStage {
+  min_level: number;
+  max_level: number;
+  target_level: number;
+  title: string;
+  target_ap_mp: string;
+  key_sets: string[];
+  slots: Record<string, string>;
+  progression_tip: string;
+  status: 'completed' | 'current' | 'next' | 'upcoming';
+}
+
+export interface ClassRoadmap {
+  class: ClassGuide;
+  variation: ClassVariation;
+  current_level: number;
+  next_target_level: number;
+  stages: RoadmapStage[];
+}
+
 export interface SlotPriceLine {
   slot: string;
   slot_label: string;
@@ -760,6 +800,11 @@ export const api = {
   listBuildTemplates: () => call<BuildTemplate[]>('ListBuildTemplates'),
   applyBuildTemplate: (templateIDOrLevel: string, pin: boolean) =>
     call<BuildShoppingList>('ApplyBuildTemplate', templateIDOrLevel, pin),
+  listClassGuides: () => call<ClassGuide[]>('ListClassGuides'),
+  getClassRoadmap: (className: string, variationID: string, currentLevel: number) =>
+    call<ClassRoadmap>('GetClassRoadmap', className, variationID, currentLevel),
+  applyClassStageBuild: (classID: string, variationID: string, targetLevel: number, pin: boolean) =>
+    call<BuildShoppingList>('ApplyClassStageBuild', classID, variationID, targetLevel, pin),
   importBuildText: (name: string, targetLevel: number, rawText: string, pin: boolean) =>
     call<BuildShoppingList>('ImportBuildText', name, targetLevel, rawText, pin),
   importBuildFromScreenshot: (filename: string, name: string, targetLevel: number, pin: boolean) =>
