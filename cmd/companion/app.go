@@ -213,16 +213,40 @@ func (a *App) EmuStatus() emu.Status {
 }
 
 func (a *App) StartEmu(snap bool) error {
-	var opts []emu.StartOption
+	var layout snapLayout
 	if snap {
-		layout := computeSnapLayout()
-		opts = append(opts, emu.WithWindowPosition(layout.EmuX, layout.EmuY))
+		layout = computeSnapLayout()
 		if a.ctx != nil {
 			runtime.WindowSetPosition(a.ctx, layout.HudX, layout.HudY)
 			runtime.WindowSetSize(a.ctx, layout.HudW, layout.HudH)
 		}
 	}
-	return a.emu.Start(opts...)
+	if err := a.emu.Start(); err != nil {
+		return err
+	}
+	if snap {
+		ctx := a.ctx
+		go func() {
+			deadline := time.Now().Add(15 * time.Second)
+			ticker := time.NewTicker(500 * time.Millisecond)
+			defer ticker.Stop()
+			for time.Now().Before(deadline) {
+				if positionEmulatorWindow(layout.EmuX, layout.EmuY, layout.EmuW, layout.EmuH) {
+					return
+				}
+				if ctx != nil {
+					select {
+					case <-ctx.Done():
+						return
+					case <-ticker.C:
+					}
+				} else {
+					<-ticker.C
+				}
+			}
+		}()
+	}
+	return nil
 }
 
 func (a *App) StopEmu() error {

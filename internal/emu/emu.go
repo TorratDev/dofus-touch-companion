@@ -59,20 +59,7 @@ type Status struct {
 // StartOption configures how the emulator is launched.
 type StartOption func(*startConfig)
 
-type startConfig struct {
-	hasWindowPos bool
-	windowX      int
-	windowY      int
-}
-
-// WithWindowPosition passes -window-x and -window-y to emulator.exe for side-by-side snapping.
-func WithWindowPosition(x, y int) StartOption {
-	return func(c *startConfig) {
-		c.hasWindowPos = true
-		c.windowX = x
-		c.windowY = y
-	}
-}
+type startConfig struct{}
 
 type boundedBuffer struct {
 	mu  sync.Mutex
@@ -427,9 +414,6 @@ func (e *Emu) Start(opts ...StartOption) error {
 	}
 
 	args := []string{"-avd", AVDName}
-	if cfg.hasWindowPos {
-		args = append(args, "-window-x", strconv.Itoa(cfg.windowX), "-window-y", strconv.Itoa(cfg.windowY))
-	}
 
 	cmd := exec.Command(filepath.Join(e.SDK, "emulator", "emulator.exe"), args...)
 	stderr := &boundedBuffer{max: maxStderrBytes}
