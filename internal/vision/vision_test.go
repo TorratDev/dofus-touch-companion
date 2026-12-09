@@ -338,3 +338,52 @@ func TestExtractEquipmentOllamaAndOpenAI(t *testing.T) {
 		t.Fatalf("unexpected openai equipment extraction: %+v", res2)
 	}
 }
+
+func TestNewClientDefaultTimeoutAndNumCtx(t *testing.T) {
+	var captured map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&captured)
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"message": map[string]any{
+				"content": `{"view_type":"list","items":[]}`,
+			},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(store.OllamaConfig{Endpoint: srv.URL, VisionModel: "qwen3-vl:8b"}, nil)
+	if c.http.Timeout != 0 {
+		t.Fatalf("expected default http.Client.Timeout == 0 so caller ctx controls timeout, got %v", c.http.Timeout)
+	}
+
+	if _, err := c.ExtractHDV(context.Background(), makeTestPNG(32, 32), store.HDVCropBox{}); err != nil {
+		t.Fatalf("ExtractHDV: %v", err)
+	}
+	opts, _ := captured["options"].(map[string]any)
+	if opts == nil || opts["num_ctx"] != float64(8192) {
+		t.Fatalf("expected options.num_ctx=8192, got %#v", opts)
+	}
+}
+
+func TestOllamaEmptyContentWithThinkingReturnsClearError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"done_reason": "length",
+			"message": map[string]any{
+				"content":  "",
+				"thinking": "<think>\nAnalyzing screenshot...",
+			},
+		})
+	}))
+	defer srv.Close()
+
+	c := NewClient(store.OllamaConfig{Endpoint: srv.URL, VisionModel: "qwen3-vl:8b"}, nil)
+	_, err := c.ExtractHDV(context.Background(), makeTestPNG(32, 32), store.HDVCropBox{})
+	if err == nil {
+		t.Fatal("expected error when content is empty after thinking")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "thinking") || !strings.Contains(msg, "qwen3-vl:8b-instruct") {
+		t.Fatalf("expected error mentioning thinking and qwen3-vl:8b-instruct, got: %s", msg)
+	}
+}

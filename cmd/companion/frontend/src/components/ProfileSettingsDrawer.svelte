@@ -261,6 +261,8 @@
                 <label>
                   Vision Model
                   <select bind:value={settings.ollama.vision_model}>
+                    <option value="qwen3-vl:8b-instruct">qwen3-vl:8b-instruct (Recommended, Fast)</option>
+                    <option value="qwen3-vl:4b-instruct">qwen3-vl:4b-instruct (Low VRAM, Fast)</option>
                     <option value="qwen3-vl:8b">qwen3-vl:8b (Default)</option>
                     <option value="qwen3-vl:4b">qwen3-vl:4b (Low VRAM)</option>
                   </select>

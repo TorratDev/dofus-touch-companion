@@ -51,7 +51,7 @@ func NewClient(cfg store.OllamaConfig, httpClient *http.Client) *Client {
 		cfg.OpenAIModel = "gpt-4o-mini"
 	}
 	if httpClient == nil {
-		httpClient = &http.Client{Timeout: 60 * time.Second}
+		httpClient = &http.Client{}
 	}
 	return &Client{cfg: cfg, http: httpClient}
 }
@@ -86,6 +86,12 @@ func (c *Client) CheckHealth(ctx context.Context) HealthStatus {
 		Endpoint:    endpoint,
 		VisionModel: c.cfg.VisionModel,
 		PullCommand: "ollama pull " + c.cfg.VisionModel,
+	}
+
+	if _, hasDeadline := ctx.Deadline(); !hasDeadline {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/api/tags", nil)
@@ -337,6 +343,7 @@ func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt s
 		"keep_alive": ka,
 		"options": map[string]any{
 			"temperature": temperature,
+			"num_ctx":     8192,
 		},
 		"messages": []map[string]any{
 			{"role": "system", "content": systemPrompt},
@@ -371,14 +378,20 @@ func (c *Client) callOllama(ctx context.Context, b64, systemPrompt, userPrompt s
 	}
 
 	var parsed struct {
-		Message struct {
-			Content string `json:"content"`
+		DoneReason string `json:"done_reason"`
+		Message    struct {
+			Content  string `json:"content"`
+			Thinking string `json:"thinking"`
 		} `json:"message"`
 	}
 	if err := json.Unmarshal(respBytes, &parsed); err != nil {
 		return "", fmt.Errorf("decode ollama response: %w", err)
 	}
-	return strings.TrimSpace(parsed.Message.Content), nil
+	content := strings.TrimSpace(parsed.Message.Content)
+	if content == "" && strings.TrimSpace(parsed.Message.Thinking) != "" {
+		return "", fmt.Errorf("ollama model %q returned empty content (done_reason=%q) after consuming tokens in thinking; switch to a non-thinking instruct model such as qwen3-vl:8b-instruct", c.cfg.VisionModel, parsed.DoneReason)
+	}
+	return content, nil
 }
 
 func (c *Client) callOpenAICompat(ctx context.Context, b64, systemPrompt, userPrompt string, schema map[string]any, temperature float64) (string, error) {
