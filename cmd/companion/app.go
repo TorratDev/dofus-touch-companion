@@ -35,9 +35,10 @@ type App struct {
 	catalog  *planner.Catalog
 	tactics  *fight.TacticsCatalog
 	coach     *coach.Service
-	builds    *build.Service
-	templates *build.TemplateCatalog
-	captures  *captures.Manager
+	builds      *build.Service
+	templates   *build.TemplateCatalog
+	classGuides *build.ClassGuideCatalog
+	captures    *captures.Manager
 	hdvQueue *economy.HDVQueue
 
 	hotkeys *hotkeyManager
@@ -53,6 +54,7 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 	cat, _ := planner.LoadCatalog(planner.DefaultCatalogPath(""))
 	tac, _ := fight.LoadCatalog(fight.DefaultCatalogPath(""))
 	tpls, _ := build.LoadTemplates("")
+	guides, _ := build.LoadClassGuides("")
 	pl := planner.NewService(st)
 	ec := economy.NewService(st)
 	a := &App{
@@ -65,9 +67,10 @@ func NewApp(e *emu.Emu, st *store.Store, gd *data.GameData) *App {
 		catalog:   cat,
 		tactics:   tac,
 		coach:     coach.NewService(st, pl, ec),
-		builds:    build.NewService(st),
-		templates: tpls,
-		captures:  captures.NewManager(e.ShotsDir, st),
+		builds:      build.NewService(st),
+		templates:   tpls,
+		classGuides: guides,
+		captures:    captures.NewManager(e.ShotsDir, st),
 	}
 	a.hdvQueue = economy.NewHDVQueue(a.economy, func(snap economy.HDVQueueSnapshot) {
 		if a.ctx != nil {
@@ -847,6 +850,78 @@ func (a *App) ApplyBuildTemplate(templateIDOrLevel string, pin bool) (build.Buil
 		return build.BuildShoppingList{}, os.ErrNotExist
 	}
 	gb, err := a.store.SaveGoalBuild(build.ToGoalBuild(tpl, p.ID))
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	if pin {
+		list, _, err := a.builds.PinAndSync(p, a.data, gb.ID)
+		return list, err
+	}
+	return a.builds.PriceBuild(p, a.data, gb)
+}
+
+func (a *App) ensureClassGuides() (*build.ClassGuideCatalog, error) {
+	if a.classGuides != nil {
+		return a.classGuides, nil
+	}
+	cat, err := build.LoadClassGuides("")
+	if err != nil {
+		return nil, err
+	}
+	a.classGuides = cat
+	return a.classGuides, nil
+}
+
+func (a *App) ListClassGuides() ([]build.ClassGuide, error) {
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return nil, err
+	}
+	return cat.Classes, nil
+}
+
+func (a *App) GetClassRoadmap(className, variationID string, currentLevel int) (build.ClassRoadmap, error) {
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return build.ClassRoadmap{}, err
+	}
+	if strings.TrimSpace(className) == "" || currentLevel <= 0 {
+		if p, err := a.profiles.Active(); err == nil {
+			if strings.TrimSpace(className) == "" {
+				className = p.Class
+			}
+			if currentLevel <= 0 {
+				currentLevel = p.Level
+			}
+		}
+	}
+	return cat.BuildRoadmap(className, variationID, currentLevel)
+}
+
+func (a *App) ApplyClassStageBuild(classID, variationID string, targetLevel int, pin bool) (build.BuildShoppingList, error) {
+	p, err := a.profiles.Active()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	cat, err := a.ensureClassGuides()
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	rm, err := cat.BuildRoadmap(classID, variationID, p.Level)
+	if err != nil {
+		return build.BuildShoppingList{}, err
+	}
+	var chosen *build.RoadmapStage
+	for i := range rm.Stages {
+		if rm.Stages[i].TargetLevel == targetLevel {
+			chosen = &rm.Stages[i]
+			break
+		}
+	}
+	if chosen == nil {
+		return build.BuildShoppingList{}, os.ErrNotExist
+	}
+	gb, err := a.store.SaveGoalBuild(build.StageToGoalBuild(rm.Class.Name, rm.Variation.Name, *chosen, p.ID))
 	if err != nil {
 		return build.BuildShoppingList{}, err
 	}

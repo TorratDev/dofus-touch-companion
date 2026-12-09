@@ -5,18 +5,25 @@
     type BuildShoppingList,
     type BuildTemplate,
     type CaptureItem,
+    type ClassGuide,
+    type ClassRoadmap,
     type GoalBuild,
+    type RoadmapStage,
     type UpgradeReport,
     type UpgradeSuggestion,
   } from '../lib/wails';
 
   let templates = $state<BuildTemplate[]>([]);
+  let classGuides = $state<ClassGuide[]>([]);
+  let roadmap = $state<ClassRoadmap | null>(null);
+  let selectedClassId = $state('');
+  let selectedVariationId = $state('');
   let builds = $state<GoalBuild[]>([]);
   let captures = $state<CaptureItem[]>([]);
   let selectedBuildId = $state<number>(0);
   let shopping = $state<BuildShoppingList | null>(null);
 
-  let importMode = $state<'templates' | 'paste' | 'screenshot'>('templates');
+  let importMode = $state<'roadmap' | 'templates' | 'paste' | 'screenshot'>('roadmap');
   let pasteName = $state('');
   let pasteLevel = $state(105);
   let pasteText = $state('');
@@ -36,15 +43,62 @@
     return `${n.toLocaleString()} k`;
   }
 
+  const elementBadges: Record<string, string> = {
+    water: '💧 Chance',
+    earth: '🪨 Strength',
+    fire: '🔥 Intel',
+    air: '💨 Agility',
+    wisdom: '🦉 Wisdom',
+    multi: '✨ Omni',
+  };
+
+  async function loadRoadmap(classQuery: string, variationID: string) {
+    try {
+      const rm = await api.getClassRoadmap(classQuery, variationID, 0);
+      roadmap = rm;
+      selectedClassId = rm.class.id;
+      selectedVariationId = rm.variation.id;
+    } catch (e) {
+      errorMsg = String(e);
+    }
+  }
+
+  async function applyRoadmapStage(stage: RoadmapStage) {
+    if (!roadmap) return;
+    busy = true;
+    errorMsg = '';
+    statusMsg = '';
+    try {
+      const res = await api.applyClassStageBuild(
+        roadmap.class.id,
+        roadmap.variation.id,
+        stage.target_level,
+        true,
+      );
+      shopping = res;
+      statusMsg = `Loaded & pinned ${res.build_name}`;
+      await loadAll(res.build_id);
+    } catch (e) {
+      errorMsg = String(e);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function loadAll(selectId?: number) {
-    const [tpls, blds, caps] = await Promise.all([
+    const [tpls, blds, caps, guides] = await Promise.all([
       api.listBuildTemplates(),
       api.listGoalBuilds(),
       api.listCaptures(),
+      api.listClassGuides(),
     ]);
     templates = tpls;
     builds = blds;
     captures = caps;
+    classGuides = guides;
+    if (!roadmap) {
+      await loadRoadmap('', '');
+    }
     if (!selectedShot && caps.length > 0) {
       selectedShot = caps[0].filename;
     }
@@ -227,6 +281,9 @@
     <div class="row-between">
       <h2>Price My Build</h2>
       <div class="pill-group">
+        <button class:active={importMode === 'roadmap'} onclick={() => (importMode = 'roadmap')}>
+          Class Roadmap
+        </button>
         <button class:active={importMode === 'templates'} onclick={() => (importMode = 'templates')}>
           Templates
         </button>
@@ -239,7 +296,82 @@
       </div>
     </div>
 
-    {#if importMode === 'templates'}
+    {#if importMode === 'roadmap'}
+      <div class="roadmap-wrap">
+        <div class="class-grid">
+          {#each classGuides as cls}
+            <button
+              class="class-btn"
+              class:active={selectedClassId === cls.id}
+              onclick={() => loadRoadmap(cls.id, '')}
+            >
+              {cls.name}
+            </button>
+          {/each}
+        </div>
+
+        {#if roadmap}
+          <div class="var-row">
+            {#each roadmap.class.variations as v}
+              <button
+                class="var-btn"
+                class:active={selectedVariationId === v.id}
+                onclick={() => loadRoadmap(roadmap!.class.id, v.id)}
+              >
+                <span>{v.recommended ? '★ ' : ''}{elementBadges[v.element] ?? v.element}</span>
+                <span class="small">{v.name}</span>
+              </button>
+            {/each}
+          </div>
+
+          <div class="var-card">
+            <div class="row-between">
+              <strong>{roadmap.class.name} · {roadmap.variation.name}</strong>
+              <span class="pill">{roadmap.variation.difficulty}</span>
+            </div>
+            <p class="small muted">{roadmap.variation.summary}</p>
+            <div class="meta-line small">
+              <span><strong>Stats:</strong> {roadmap.variation.stat_allocation}</span>
+              <span><strong>Playstyle:</strong> {roadmap.variation.playstyle}</span>
+            </div>
+            <div class="spell-row">
+              {#each roadmap.variation.key_spells as sp}
+                <span class="pill">{sp}</span>
+              {/each}
+            </div>
+          </div>
+
+          <div class="progress-bar-head">
+            <strong class="small">Lv 1 → 200 Progression</strong>
+            <span class="small muted">
+              Your Level: {roadmap.current_level} · Next Spike: Lv {roadmap.next_target_level}
+            </span>
+          </div>
+
+          <div class="stage-list">
+            {#each roadmap.stages as st}
+              <div class="stage-card" class:current={st.status === 'current'} class:next={st.status === 'next'} class:done={st.status === 'completed'}>
+                <div class="row-between">
+                  <div>
+                    <span class="stage-badge {st.status}">
+                      {st.status === 'completed' ? 'Done' : st.status === 'current' ? 'Current' : st.status === 'next' ? 'Next' : 'Upcoming'}
+                    </span>
+                    <strong>Lv {st.min_level}–{st.max_level}</strong>
+                    <span class="muted small">· {st.target_ap_mp}</span>
+                  </div>
+                  <button class="primary mini" disabled={busy} onclick={() => applyRoadmapStage(st)}>
+                    Load &amp; Pin (Lv {st.target_level})
+                  </button>
+                </div>
+                <div class="small"><strong>{st.title}</strong></div>
+                <div class="small muted">Sets: {st.key_sets.join(', ')}</div>
+                <div class="small muted">{st.progression_tip}</div>
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </div>
+    {:else if importMode === 'templates'}
       <div class="tpl-grid">
         {#each templates as tpl}
           <button class="tpl-btn" disabled={busy} onclick={() => applyTemplate(tpl)}>
@@ -575,9 +707,28 @@
   .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; min-width: 0; }
   .row-2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
   .form-grid input:not([type="checkbox"]), .form-grid select { width: 100%; min-width: 0; }
-  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .pill-group { display: flex; gap: 4px; }
-  .pill-group button.active { background: var(--accent, #d97706); color: #111; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-group { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pill-group button.active, .class-btn.active, .var-btn.active { background: var(--accent, #d97706); color: var(--accent-fg, #111); border-color: var(--accent, #d97706); }
+  .roadmap-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+  .class-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .class-btn { padding: 4px 6px; font-size: 11px; text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .var-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .var-btn { display: grid; gap: 2px; text-align: left; padding: 6px 8px; min-width: 0; }
+  .var-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--bg); }
+  .var-card p { margin: 0; }
+  .meta-line { display: grid; gap: 2px; }
+  .spell-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .progress-bar-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 2px; }
+  .stage-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .stage-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 4px; }
+  .stage-card.current { border-color: var(--accent); }
+  .stage-card.next { border-color: var(--warn); }
+  .stage-card.done { opacity: 0.7; }
+  .stage-badge { font-size: 10px; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); margin-right: 4px; }
+  .stage-badge.current { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .stage-badge.next { border-color: var(--warn); color: var(--warn); font-weight: 600; }
+  .stage-badge.completed { color: var(--muted); }
   .tpl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
   .tpl-btn { display: grid; gap: 2px; text-align: left; padding: 6px; }
   .builds-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

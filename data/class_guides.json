@@ -1,0 +1,1884 @@
+{
+  "game": "dofus-touch",
+  "schema_version": 1,
+  "element_tracks": {
+    "water": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Albuera & Adventurer Starter (Chance)",
+        "target_ap_mp": "6 AP / 3 MP",
+        "key_sets": ["Albuera Set", "Adventurer Set", "Moskito Set"],
+        "slots": {
+          "hat": "Moskito Cap",
+          "cape": "Adventurer Cloak",
+          "amulet": "Adventurer Amulet",
+          "ring1": "Moskito Ring",
+          "ring2": "Adventurer Ring",
+          "belt": "Adventurer Belt",
+          "boots": "Adventurer Boots",
+          "weapon": "Moskito Wand",
+          "pet": "Nomoon"
+        },
+        "progression_tip": "Finish Albuera & Incarnam quests to hit Lv 15-20 fast; dump early points into Chance (or Wisdom if rushing)."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Blue Scara & Ice Kwak (Chance)",
+        "target_ap_mp": "7 AP / 4 MP",
+        "key_sets": ["Blue Scara Set", "Ice Kwak Set", "Prespic Set"],
+        "slots": {
+          "hat": "Blue Scara Hat",
+          "cape": "Blue Scara Cape",
+          "amulet": "Ice Kwak Amulet",
+          "ring1": "Blue Scara Ring",
+          "ring2": "Ice Kwak Ring",
+          "belt": "Blue Scara Belt",
+          "boots": "Ice Kwak Boots",
+          "weapon": "Ice Kwak Blade",
+          "pet": "Nomoon"
+        },
+        "progression_tip": "Great early Prospecting + Chance spike for farming Astrub/Amakna lairs and Gobball/Tofu dungeons."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Indigo Blop + Gelano Core",
+        "target_ap_mp": "8-9 AP / 4-5 MP",
+        "key_sets": ["Indigo Blop Set", "Caracap", "Gelano"],
+        "slots": {
+          "hat": "Caracap",
+          "cape": "Capricious Cape",
+          "amulet": "Indigo Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Indigo Blop Ring",
+          "belt": "Indigo Blop Belt",
+          "boots": "Indigo Blop Boots",
+          "weapon": "Ares",
+          "pet": "Indigo & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "Unlock 9 AP with Gelano + Caracap + Ares; complete Cawwot Dofus quests on Wabbit Island."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Royal Indigo Blop / Shaker-Nomad",
+        "target_ap_mp": "10 AP / 5 MP",
+        "key_sets": ["Royal Indigo Blop Set", "Shaker", "Nomad"],
+        "slots": {
+          "hat": "Crown of King Gelax",
+          "cape": "Feudala Cloak",
+          "amulet": "Royal Indigo Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Royal Indigo Blop Ring",
+          "belt": "Royal Indigo Blop Belt",
+          "boots": "Royal Indigo Blop Boots",
+          "weapon": "Ares",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "Keep <=1 set bonus (or break Royal Indigo to 2 pcs) so Shaker + Nomad stay active for 10/5."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Royal Mouth / Ancestral Chance",
+        "target_ap_mp": "10-11 AP / 5 MP",
+        "key_sets": ["Royal Mouth Set", "Ancestral Set", "Shaker + Nomad"],
+        "slots": {
+          "hat": "Royal Mouth Hat",
+          "cape": "Royal Mouth Cape",
+          "amulet": "Royal Mouth Amulet",
+          "ring1": "Gelano",
+          "ring2": "Ancestral Ring",
+          "belt": "Royal Mouth Belt",
+          "boots": "Ancestral Shin Guards",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad",
+          "dofus4": "Dokoko"
+        },
+        "progression_tip": "Frigost Royal Mouth + Dokoko questline give massive HP, Prospecting, and consistent dungeon income."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Sovereign / Mastogob Chance Hybrid",
+        "target_ap_mp": "11 AP / 5-6 MP",
+        "key_sets": ["Sovereign Set", "Minotot Pieces", "Trophy Hybrid"],
+        "slots": {
+          "hat": "Sovereign Crown",
+          "cape": "Sovereign Cloak",
+          "amulet": "Royal Mouth Amulet",
+          "ring1": "Gelano",
+          "ring2": "Minotot Ring",
+          "belt": "Frigostine Belt",
+          "boots": "Sovereign Boots",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Grab Crimson Dofus and push Ascension Island floors for kamas & runes."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Danathor / Korriander Transition",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Danathor Set", "Korriander Pieces", "Turquoise Dofus"],
+        "slots": {
+          "hat": "Danathor Hat",
+          "cape": "Danathor Cape",
+          "amulet": "Danathor Amulet",
+          "ring1": "Gelano",
+          "ring2": "Korriander Ring",
+          "belt": "Bherb Belt",
+          "boots": "Bherb Boots",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Transition into Frigost 2 gear; upgrade AP/MP exo on Ring 1 to free Gelano."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Chance / Crit",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Glourseleste / Bearbarian", "Korriander", "Endgame Dofus"],
+        "slots": {
+          "hat": "Glourseleste Hat",
+          "cape": "Glourseleste Cloak",
+          "amulet": "Glourseleste Amulet",
+          "ring1": "Bearbarian Wedding Ring",
+          "ring2": "Korriander Ring",
+          "belt": "Bearbarian Belt",
+          "boots": "Bearbarian Boots",
+          "weapon": "Gloursword",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "Aim for 11/6 with AP/MP exo + Ochre/Turquoise/Ice Dofus for Lv 200 dungeons and PvP."
+      }
+    ],
+    "earth": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Adventurer & Gobball Strength Starter",
+        "target_ap_mp": "6 AP / 3 MP",
+        "key_sets": ["Adventurer Set", "Gobball Set"],
+        "slots": {
+          "hat": "Gobball Headgear",
+          "cape": "Gobball Cape",
+          "amulet": "Gobball Amulet",
+          "ring1": "Gobball Ring",
+          "ring2": "Adventurer Ring",
+          "belt": "Gobball Belt",
+          "boots": "Gobball Boots",
+          "weapon": "Gobball Hammer",
+          "pet": "Bwak (Earth)"
+        },
+        "progression_tip": "Gobball Set at Lv 20 gives +1 AP and huge early Strength/Vitality for solo PvM."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Green Scara / Earth Kwak Spike",
+        "target_ap_mp": "7-8 AP / 4 MP",
+        "key_sets": ["Green Scara Set", "Earth Kwak Set"],
+        "slots": {
+          "hat": "Green Scara Hat",
+          "cape": "Green Scara Cape",
+          "amulet": "Earth Kwak Amulet",
+          "ring1": "Green Scara Ring",
+          "ring2": "Earth Kwak Ring",
+          "belt": "Green Scara Belt",
+          "boots": "Earth Kwak Boots",
+          "weapon": "Earth Kwak Blade",
+          "pet": "Bwak (Earth)"
+        },
+        "progression_tip": "Clear Amakna Lairs and Dungeon Achievements up to Lv 50."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Reinette Blop + Gelano Core",
+        "target_ap_mp": "9 AP / 4-5 MP",
+        "key_sets": ["Reinette Blop Set", "Caracap", "Gelano"],
+        "slots": {
+          "hat": "Caracap",
+          "cape": "Toady Cape",
+          "amulet": "Reinette Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Reinette Blop Ring",
+          "belt": "Reinette Blop Belt",
+          "boots": "Reinette Blop Boots",
+          "weapon": "Karnak",
+          "pet": "Crimson & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "Hit 9 AP with Gelano + Caracap; great burst for Gobball, Blop, and Bwork dungeons."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Chief Bwork / Terrdala Strength",
+        "target_ap_mp": "10 AP / 5 MP",
+        "key_sets": ["Chief Bwork Set", "Shaker", "Nomad"],
+        "slots": {
+          "hat": "Chief Bwork Helmet",
+          "cape": "Chief Bwork Cloak",
+          "amulet": "Chief Bwork Amulet",
+          "ring1": "Gelano",
+          "ring2": "Reinette Blop Ring",
+          "belt": "Royal Reinette Blop Belt",
+          "boots": "Chief Bwork Boots",
+          "weapon": "Chief Bwork Sword",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "Keep <=1 set bonus active so Shaker + Nomad give reliable 10 AP / 5 MP."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Ancestral / Solomonk Earth Core",
+        "target_ap_mp": "10-11 AP / 5 MP",
+        "key_sets": ["Solomonk", "Ancestral Set", "Zoth Warrior Axe"],
+        "slots": {
+          "hat": "Solomonk",
+          "cape": "Powerful Dazzling Cloak",
+          "amulet": "Ancestral Torc",
+          "ring1": "Gelano",
+          "ring2": "Ancestral Ring",
+          "belt": "Ancestral Belt",
+          "boots": "Ancestral Shin Guards",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Solomonk + Ancestral pieces + Zoth Axe carry cleanly through Frigost 1."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Moowolf / Trophy Hybrid Strength",
+        "target_ap_mp": "11 AP / 5-6 MP",
+        "key_sets": ["Moowolf Set", "Crimson Dofus", "Trophy Hybrid"],
+        "slots": {
+          "hat": "Moowolf Headgear",
+          "cape": "Moowolf Cape",
+          "amulet": "Moowolf Amulet",
+          "ring1": "Gelano",
+          "ring2": "Moowolf Ring",
+          "belt": "Moowolf Belt",
+          "boots": "Moowolf Boots",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Crimson Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Moowolf is iconic in Dofus Touch for Strength burst; complete Crimson Dofus here."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Bherb / Kim Strength",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Bherb Set", "The Kim", "Kralano"],
+        "slots": {
+          "hat": "The Kim",
+          "cape": "Aermyne Cloak",
+          "amulet": "Kralamansion",
+          "ring1": "Kralano",
+          "ring2": "Gelano",
+          "belt": "Bherb Belt",
+          "boots": "Bherb Boots",
+          "weapon": "Az'Tech",
+          "pet": "Emerald & Crimson Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Unlock Frigost 2 bosses and Turquoise Dofus for high crit/Strength scaling."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Brouce / Missiz Strength",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Brouce Boulgour Set", "Missiz Freezz Pieces", "Endgame Dofus"],
+        "slots": {
+          "hat": "Missiz Freezz Hat",
+          "cape": "Brouce Boulgour Cloak",
+          "amulet": "Kralamansion",
+          "ring1": "Brouce Boulgour Ring",
+          "ring2": "Bearbarian Wedding Ring",
+          "belt": "Brouce Boulgour Belt",
+          "boots": "Brouce Boulgour Boots",
+          "weapon": "Kari Sword",
+          "pet": "Emerald & Crimson Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "11/6 Brouce + Missiz/EXO ring hits massive Earth damage for Lv 200 PvM and Kolossium."
+      }
+    ],
+    "fire": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Gobball & Adventurer Fire Starter",
+        "target_ap_mp": "6 AP / 3 MP",
+        "key_sets": ["Gobball Set", "Adventurer Set"],
+        "slots": {
+          "hat": "Gobball Headgear",
+          "cape": "Gobball Cape",
+          "amulet": "Gobball Amulet",
+          "ring1": "Gobball Ring",
+          "ring2": "Adventurer Ring",
+          "belt": "Gobball Belt",
+          "boots": "Gobball Boots",
+          "weapon": "Gobball Hammer",
+          "pet": "Bwak (Fire)"
+        },
+        "progression_tip": "Gobball Set gives both Intelligence and +1 AP at Lv 20; smooth solo leveling."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Red Scara / Fire Kwak Spike",
+        "target_ap_mp": "7-8 AP / 4 MP",
+        "key_sets": ["Red Scara Set", "Fire Kwak Set"],
+        "slots": {
+          "hat": "Red Scara Hat",
+          "cape": "Red Scara Cape",
+          "amulet": "Fire Kwak Amulet",
+          "ring1": "Red Scara Ring",
+          "ring2": "Fire Kwak Ring",
+          "belt": "Red Scara Belt",
+          "boots": "Fire Kwak Boots",
+          "weapon": "Fire Kwak Blade",
+          "pet": "Bwak (Fire)"
+        },
+        "progression_tip": "Push Intelligence to 100-150 base, then add Vitality as fights get longer."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Cherry Blop + Gelano Core",
+        "target_ap_mp": "9 AP / 4-5 MP",
+        "key_sets": ["Cherry Blop Set", "Caracap", "Gelano"],
+        "slots": {
+          "hat": "Caracap",
+          "cape": "Elyacloak",
+          "amulet": "Cherry Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Cherry Blop Ring",
+          "belt": "Cherry Blop Belt",
+          "boots": "Cherry Blop Boots",
+          "weapon": "God Rod",
+          "pet": "Orchid & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "9 AP lets you double-cast 4 AP fire spells or weave heals/buffs."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Feudala / Limbo Fire Tempo",
+        "target_ap_mp": "10 AP / 5 MP",
+        "key_sets": ["Feudala Set", "Shaker", "Nomad"],
+        "slots": {
+          "hat": "Feudala Hat",
+          "cape": "Feudala Cloak",
+          "amulet": "Royal Cherry Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Feudala Wedding Ring",
+          "belt": "Feudala Belt",
+          "boots": "Royal Cherry Blop Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Emerald & Orchid Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "Limbo Wand at Lv 105 gives +1 AP, +1 MP, +1 Range — huge power spike."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Dora Bora / Ortiz Limbo Fire",
+        "target_ap_mp": "10-11 AP / 5-6 MP",
+        "key_sets": ["Dora Bora", "Limbo Wand", "Royal Mastogob"],
+        "slots": {
+          "hat": "Dora Bora",
+          "cape": "Ortiz",
+          "amulet": "Royal Cherry Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Xenature",
+          "belt": "Xenature",
+          "boots": "Soft Oak Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Emerald & Orchid Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Limbo Wand + Dora Bora + Ortiz deliver top-tier Intelligence & Range in Frigost."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Soft Oak / Minotot Fire Hybrid",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Soft Oak Set", "Minotot Pieces", "Limbo Wand"],
+        "slots": {
+          "hat": "Soft Oak Hat",
+          "cape": "Soft Oak Cloak",
+          "amulet": "Minotot Necklace",
+          "ring1": "Gelano",
+          "ring2": "Minotot Ring",
+          "belt": "Soft Oak String",
+          "boots": "Soft Oak Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Emerald & Orchid Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Great balance of Fire damage, Heals, and Range for Frigost 2."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Tengu Snowfoux Fire Transition",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Tengu Snowfoux Set", "Obsidemon Pieces"],
+        "slots": {
+          "hat": "Tengu Snowfoux Hat",
+          "cape": "Tengu Snowfoux Cloak",
+          "amulet": "Tengu Snowfoux Amulet",
+          "ring1": "Gelano",
+          "ring2": "Obsidemon Ring",
+          "belt": "Obsidemon Belt",
+          "boots": "Tengu Snowfoux Boots",
+          "weapon": "Bogey Wand",
+          "pet": "Emerald & Orchid Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Tengu pieces bridge smoothly to Lv 200 Intelligence/Crit sets."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Otomai Fire",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Otomai Set", "Bearbarian", "Endgame Dofus"],
+        "slots": {
+          "hat": "Otomai Hat",
+          "cape": "Otomai Cape",
+          "amulet": "Otomai Amulet",
+          "ring1": "Bearbarian Wedding Ring",
+          "ring2": "Allisteria Ring",
+          "belt": "Otomai Belt",
+          "boots": "Otomai Boots",
+          "weapon": "Bogey Wand",
+          "pet": "Emerald & Orchid Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "Full 11/6 with high Range & Crit for endgame PvM and support/burst."
+      }
+    ],
+    "air": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Tofu & Adventurer Agility Starter",
+        "target_ap_mp": "6 AP / 4 MP",
+        "key_sets": ["Adventurer Set", "Tofu Pieces"],
+        "slots": {
+          "hat": "Adventurer Hat",
+          "cape": "Tofu Cloak",
+          "amulet": "Adventurer Amulet",
+          "ring1": "Adventurer Ring",
+          "ring2": "Tofu Ring",
+          "belt": "Adventurer Belt",
+          "boots": "Adventurer Boots",
+          "weapon": "Adventurer Staff",
+          "pet": "Bwak (Air)"
+        },
+        "progression_tip": "Early Agility gives Dodge/Lock and Crit; Tofu Cloak adds +1 MP early."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Toady + Mad Tofu Cloak Agility",
+        "target_ap_mp": "7-8 AP / 5 MP",
+        "key_sets": ["Toady Set", "Mad Tofu Cloak", "Wind Kwak"],
+        "slots": {
+          "hat": "Toady",
+          "cape": "Mad Tofu Cloak",
+          "amulet": "Wind Kwak Amulet",
+          "ring1": "Wind Kwak Ring",
+          "ring2": "White Scara Ring",
+          "belt": "White Scara Belt",
+          "boots": "Wind Kwak Boots",
+          "weapon": "Carnivorous Staff",
+          "pet": "Bwak (Air)"
+        },
+        "progression_tip": "Toady + Carnivorous Staff + Mad Tofu Cloak is the fastest Lv 36-50 Agility combo."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Coco Blop + Gelano Core",
+        "target_ap_mp": "9 AP / 5 MP",
+        "key_sets": ["Coco Blop Set", "Caracap", "Gelano"],
+        "slots": {
+          "hat": "Caracap",
+          "cape": "Mad Tofu Cloak",
+          "amulet": "Coco Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Coco Blop Ring",
+          "belt": "Coco Blop Belt",
+          "boots": "Coco Blop Boots",
+          "weapon": "Airedala Bow",
+          "pet": "Ebony & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "Great mobility and Dodge/Lock for soloing dungeons and dopples."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Black Rat / Shaker-Nomad Agility",
+        "target_ap_mp": "10 AP / 5-6 MP",
+        "key_sets": ["Black Rat Set", "Shaker", "Nomad"],
+        "slots": {
+          "hat": "Black Rat Headgear",
+          "cape": "Black Rat Cloak",
+          "amulet": "Royal Coco Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Black Rat Ring",
+          "belt": "Royal Coco Blop Belt",
+          "boots": "Black Rat Boots",
+          "weapon": "Black Rat Daggers",
+          "pet": "Emerald & Ebony Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "Keep <=1 set bonus active so Shaker + Nomad stay active for 10/5+."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Solomonk / Ceremonial Agility",
+        "target_ap_mp": "10-11 AP / 5-6 MP",
+        "key_sets": ["Solomonk", "Ceremonial Lord Rat", "Lassay Daggers"],
+        "slots": {
+          "hat": "Solomonk",
+          "cape": "Ceremonial Cape",
+          "amulet": "Ceremonial Amulet",
+          "ring1": "Gelano",
+          "ring2": "Dreggon Ring",
+          "belt": "Ceremonial Belt",
+          "boots": "Ceremonial Boots",
+          "weapon": "Lassay Daggers",
+          "pet": "Emerald & Ebony Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Solomonk + Ceremonial pieces give huge Agility, Crit, and Dodge."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Cantile / Frigostine Agility",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Cantile Set", "Frigostine", "Trophy Hybrid"],
+        "slots": {
+          "hat": "Cantile Hat",
+          "cape": "Cantile Cape",
+          "amulet": "Cantile Amulet",
+          "ring1": "Gelano",
+          "ring2": "Cantile Ring",
+          "belt": "Frigostine Belt",
+          "boots": "Harry Boots",
+          "weapon": "Lassay Daggers",
+          "pet": "Emerald & Ebony Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "High Dodge + Lock lets Agility classes control boss positioning in Frigost."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Fuji Snowfoux / Allister Transition",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Fuji Snowfoux Set", "Allister Pieces"],
+        "slots": {
+          "hat": "Fuji Snowfoux Hat",
+          "cape": "Fuji Snowfoux Cloak",
+          "amulet": "Fuji Snowfoux Amulet",
+          "ring1": "Gelano",
+          "ring2": "Allister Ring",
+          "belt": "Allister Belt",
+          "boots": "Allister Boots",
+          "weapon": "Daggers of Unreason",
+          "pet": "Emerald & Ebony Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Fuji + Allister gives top Agility/Crit scaling heading toward 200."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Allister / Klime Agility",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Allister Set", "Klime Pieces", "Endgame Dofus"],
+        "slots": {
+          "hat": "Klime Hat",
+          "cape": "Klime Cloak",
+          "amulet": "Allister Amulet",
+          "ring1": "Bearbarian Wedding Ring",
+          "ring2": "Allister Ring",
+          "belt": "Allister Belt",
+          "boots": "Allister Boots",
+          "weapon": "Daggers of Unreason",
+          "pet": "Emerald & Ebony Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "11/6 Agility/Crit melts endgame bosses while keeping 100+ Dodge."
+      }
+    ],
+    "wisdom": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Adventurer Wisdom XP Starter",
+        "target_ap_mp": "6 AP / 3 MP",
+        "key_sets": ["Adventurer Set", "Albuera Pieces"],
+        "slots": {
+          "hat": "Adventurer Hat",
+          "cape": "Adventurer Cloak",
+          "amulet": "Adventurer Amulet",
+          "ring1": "Adventurer Ring",
+          "ring2": "Silimelle Ring",
+          "belt": "Adventurer Belt",
+          "boots": "Adventurer Boots",
+          "weapon": "Tont'Ata Staff",
+          "pet": "Dragoon"
+        },
+        "progression_tip": "Wisdom boosts XP gain and AP/MP dodge/reduction; pair with group/achievement XP."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Prespic Set + Silimelle XP Core",
+        "target_ap_mp": "7 AP / 3-4 MP",
+        "key_sets": ["Prespic Set", "Silimelle Rings"],
+        "slots": {
+          "hat": "Prespic Hat",
+          "cape": "Prespic Cloak",
+          "amulet": "Brooch Hete",
+          "ring1": "Prespic Ring",
+          "ring2": "Silimelle Ring",
+          "belt": "Prespic Belt",
+          "boots": "Tarsy Boots",
+          "weapon": "Tont'Ata Staff",
+          "pet": "Pink Dragoon"
+        },
+        "progression_tip": "Classic Dofus Wisdom leveling core; great for leeching or AP/MP-reduction support."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Cawwot + Prespic / Adelus Wisdom",
+        "target_ap_mp": "8-9 AP / 4 MP",
+        "key_sets": ["Prespic", "Cawwot Dofus", "Adelus"],
+        "slots": {
+          "hat": "O'Ball Hat",
+          "cape": "Prespic Cloak",
+          "amulet": "Brooch Hete",
+          "ring1": "Gelano",
+          "ring2": "Silimelle Ring",
+          "belt": "Adelus",
+          "boots": "Tarsy Boots",
+          "weapon": "Tont'Ata Staff",
+          "pet": "Golden Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "Finish Cawwot Dofus (+60 Wisdom) as soon as possible at Lv 60."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Dora Bora / Limbo AP-MP Reduction",
+        "target_ap_mp": "10 AP / 5 MP",
+        "key_sets": ["Limbo Wand", "Shaker", "Nomad"],
+        "slots": {
+          "hat": "Dora Bora",
+          "cape": "Ortiz",
+          "amulet": "Royal Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Silimelle Ring",
+          "belt": "Xenature",
+          "boots": "Moon Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Golden & Emerald Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "At 100+, pivot from pure Wisdom into Wisdom + MP/AP Reduction trophies so you still contribute in dungeons."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Royal Mouth / Ancestral Support-Ret",
+        "target_ap_mp": "10-11 AP / 5 MP",
+        "key_sets": ["Royal Mouth", "Ancestral", "Ret Trophies"],
+        "slots": {
+          "hat": "Royal Mouth Hat",
+          "cape": "Ortiz",
+          "amulet": "Royal Mouth Amulet",
+          "ring1": "Gelano",
+          "ring2": "Ancestral Ring",
+          "belt": "Royal Mouth Belt",
+          "boots": "Ancestral Shin Guards",
+          "weapon": "Limbo Wand",
+          "pet": "Golden & Emerald Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Mix Wisdom with Chance/Intelligence so your spells still deal damage while draining AP/MP."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Minotot / Sovereign Ret-Control",
+        "target_ap_mp": "11 AP / 5-6 MP",
+        "key_sets": ["Minotot", "Sovereign", "Ret Trophies"],
+        "slots": {
+          "hat": "Sovereign Crown",
+          "cape": "Sovereign Cloak",
+          "amulet": "Minotot Necklace",
+          "ring1": "Gelano",
+          "ring2": "Minotot Ring",
+          "belt": "Frigostine Belt",
+          "boots": "Sovereign Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Golden & Emerald Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Stack MP/AP Reduction trophies for Frigost 2 boss control."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Professor Xa / Danathor Control",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Danathor", "Professor Xa", "Ret Trophies"],
+        "slots": {
+          "hat": "Danathor Hat",
+          "cape": "Danathor Cape",
+          "amulet": "Danathor Amulet",
+          "ring1": "Gelano",
+          "ring2": "Korriander Ring",
+          "belt": "Professor Xa Belt",
+          "boots": "Professor Xa Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Golden & Emerald Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Crimson Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Aim for 100+ MP/AP Reduction without sacrificing 11/6 mobility."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Ret-Control / Support",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Glourseleste / Bearbarian", "Ret Trophies", "Endgame Dofus"],
+        "slots": {
+          "hat": "Glourseleste Hat",
+          "cape": "Glourseleste Cloak",
+          "amulet": "Glourseleste Amulet",
+          "ring1": "Bearbarian Wedding Ring",
+          "ring2": "Korriander Ring",
+          "belt": "Bearbarian Belt",
+          "boots": "Bearbarian Boots",
+          "weapon": "Bogey Wand",
+          "pet": "Golden & Emerald Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Cawwot Dofus",
+          "dofus3": "Dokoko",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "Restat Wisdom into primary element + Vitality once 200, relying on trophies/gear for AP/MP drain."
+      }
+    ],
+    "multi": [
+      {
+        "min_level": 1,
+        "max_level": 20,
+        "target_level": 15,
+        "title": "Adventurer All-Element Starter",
+        "target_ap_mp": "6 AP / 3 MP",
+        "key_sets": ["Adventurer Set", "Boon Set"],
+        "slots": {
+          "hat": "Adventurer Hat",
+          "cape": "Adventurer Cloak",
+          "amulet": "Adventurer Amulet",
+          "ring1": "Adventurer Ring",
+          "ring2": "Boon Ring",
+          "belt": "Adventurer Belt",
+          "boots": "Adventurer Boots",
+          "weapon": "Adventurer Staff",
+          "pet": "Nomoon"
+        },
+        "progression_tip": "Adventurer Set gives balanced stats across all 4 elements up to Lv 20."
+      },
+      {
+        "min_level": 20,
+        "max_level": 50,
+        "target_level": 45,
+        "title": "Gobball / Prespic Hybrid",
+        "target_ap_mp": "7-8 AP / 4 MP",
+        "key_sets": ["Gobball Set", "Prespic Pieces"],
+        "slots": {
+          "hat": "Gobball Headgear",
+          "cape": "Prespic Cloak",
+          "amulet": "Gobball Amulet",
+          "ring1": "Gobball Ring",
+          "ring2": "Prespic Ring",
+          "belt": "Gobball Belt",
+          "boots": "Gobball Boots",
+          "weapon": "Gobball Hammer",
+          "pet": "Golden Dragoturkey"
+        },
+        "progression_tip": "Before Lv 100, lean on one main element and add a secondary element via scrolls/gear."
+      },
+      {
+        "min_level": 50,
+        "max_level": 80,
+        "target_level": 60,
+        "title": "Caracap + Gelano + Power Core",
+        "target_ap_mp": "9 AP / 4-5 MP",
+        "key_sets": ["Caracap", "Gelano", "Blop Hybrid"],
+        "slots": {
+          "hat": "Caracap",
+          "cape": "Capricious Cape",
+          "amulet": "Indigo Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Cherry Blop Ring",
+          "belt": "Reinette Blop Belt",
+          "boots": "Coco Blop Boots",
+          "weapon": "God Rod",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus"
+        },
+        "progression_tip": "Mix Power and Vitality gear until multi-element Power sets unlock at 105+."
+      },
+      {
+        "min_level": 80,
+        "max_level": 110,
+        "target_level": 105,
+        "title": "Shaker-Nomad Power Hybrid",
+        "target_ap_mp": "10 AP / 5 MP",
+        "key_sets": ["Shaker", "Nomad", "Rat Hybrid"],
+        "slots": {
+          "hat": "Crown of King Gelax",
+          "cape": "Feudala Cloak",
+          "amulet": "Royal Blop Amulet",
+          "ring1": "Gelano",
+          "ring2": "Black Rat Ring",
+          "belt": "Royal Blop Belt",
+          "boots": "White Rat Boots",
+          "weapon": "Limbo Wand",
+          "pet": "Emerald & Ginger Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Shaker",
+          "dofus3": "Nomad"
+        },
+        "progression_tip": "Shaker + Nomad + Power trophies let you hit 10/5 cleanly at Lv 105."
+      },
+      {
+        "min_level": 110,
+        "max_level": 140,
+        "target_level": 130,
+        "title": "Royal Mouth / Ancestral Hybrid",
+        "target_ap_mp": "10-11 AP / 5 MP",
+        "key_sets": ["Solomonk", "Ancestral", "Royal Mouth"],
+        "slots": {
+          "hat": "Solomonk",
+          "cape": "Royal Mouth Cape",
+          "amulet": "Royal Mouth Amulet",
+          "ring1": "Gelano",
+          "ring2": "Ancestral Ring",
+          "belt": "Ancestral Belt",
+          "boots": "Ancestral Shin Guards",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Cawwot Dofus",
+          "dofus2": "Dokoko",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Focus on Power + Dual-Element pieces and unlock Dokoko for sustain."
+      },
+      {
+        "min_level": 140,
+        "max_level": 170,
+        "target_level": 155,
+        "title": "Minotot / Crimson Power Core",
+        "target_ap_mp": "11 AP / 5-6 MP",
+        "key_sets": ["Minotot Set", "Crimson Dofus", "Trophy Hybrid"],
+        "slots": {
+          "hat": "Minotot Mask",
+          "cape": "Minotot Cloak",
+          "amulet": "Minotot Necklace",
+          "ring1": "Gelano",
+          "ring2": "Minotot Ring",
+          "belt": "Frigostine Belt",
+          "boots": "Minotot Boots",
+          "weapon": "Zoth Warrior Axe",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Shaker",
+          "dofus4": "Nomad"
+        },
+        "progression_tip": "Crimson Dofus (+80 Power) is a huge milestone for every multi-element build."
+      },
+      {
+        "min_level": 170,
+        "max_level": 190,
+        "target_level": 180,
+        "title": "Korriander / Obsidemon Omni",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Korriander Set", "Obsidemon Pieces"],
+        "slots": {
+          "hat": "Korriander Hat",
+          "cape": "Korriander Cloak",
+          "amulet": "Korriander Amulet",
+          "ring1": "Gelano",
+          "ring2": "Korriander Ring",
+          "belt": "Obsidemon Belt",
+          "boots": "Obsidemon Boots",
+          "weapon": "Bogey Wand",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Dokoko",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Shaker",
+          "dofus5": "Nomad"
+        },
+        "progression_tip": "Korriander + Turquoise Dofus unlocks true multi-element crit gameplay."
+      },
+      {
+        "min_level": 190,
+        "max_level": 200,
+        "target_level": 200,
+        "title": "Endgame 11/6 Omni-Crit (Glours / Bearbarian)",
+        "target_ap_mp": "11 AP / 6 MP",
+        "key_sets": ["Glourseleste Set", "Bearbarian Pieces", "Endgame Dofus"],
+        "slots": {
+          "hat": "Glourseleste Hat",
+          "cape": "Glourseleste Cloak",
+          "amulet": "Glourseleste Amulet",
+          "ring1": "Bearbarian Wedding Ring",
+          "ring2": "Korriander Ring",
+          "belt": "Bearbarian Belt",
+          "boots": "Bearbarian Boots",
+          "weapon": "Gloursword",
+          "pet": "Emerald & Plum Dragoturkey",
+          "dofus1": "Ochre Dofus",
+          "dofus2": "Crimson Dofus",
+          "dofus3": "Turquoise Dofus",
+          "dofus4": "Ice Dofus",
+          "dofus5": "Shaker",
+          "dofus6": "Nomad"
+        },
+        "progression_tip": "Scroll all 4 stats to 100 and combine Power + Crit Dofus for maximum versatility."
+      }
+    ]
+  },
+  "classes": [
+    {
+      "id": "feca",
+      "name": "Feca",
+      "aliases": ["feca"],
+      "role_summary": "Tanky shielder & glyph controller for solo PvM and dungeon carries.",
+      "variations": [
+        {
+          "id": "feca-fire",
+          "name": "Intelligence (Glyphs & Shields)",
+          "element": "fire",
+          "playstyle": "PvM Control & Mid-Range",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Strongest all-around PvM path with Burning/Repulsion glyphs and solid AoE.",
+          "stat_allocation": "Int to 200, rest Vitality (scroll Int/Vit)",
+          "key_spells": ["Natural Attack", "Burning Glyph", "Blindness", "Rampart", "Bastion"]
+        },
+        {
+          "id": "feca-water",
+          "name": "Chance (Long-Range Bubble)",
+          "element": "water",
+          "playstyle": "Ranged PvM / Drop",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "Long-range poke with Cloudy Attack & Bubble plus bonus Prospecting.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Bubble", "Cloudy Attack", "Glyph of Blindness", "Truce"]
+        },
+        {
+          "id": "feca-earth",
+          "name": "Strength (Lock & Close-Range)",
+          "element": "earth",
+          "playstyle": "Tank / Lock Bruiser",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High single-target Backlash damage with strong AP/MP glyphs.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Backlash", "Blindness", "Gravity Glyph", "Barricade"]
+        },
+        {
+          "id": "feca-multi",
+          "name": "Omni / Multi-Element (170+)",
+          "element": "multi",
+          "playstyle": "Endgame Dungeon Carry",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Hits every element weakness in endgame dungeons while keeping full shields.",
+          "stat_allocation": "Scroll 100 all, split Power/Vit",
+          "key_spells": ["Burning Glyph", "Bubble", "Backlash", "Shiver"]
+        }
+      ]
+    },
+    {
+      "id": "osamodas",
+      "name": "Osamodas",
+      "aliases": ["osamodas", "osa"],
+      "role_summary": "Summoner & team buffer capable of soloing tough dungeon bosses.",
+      "variations": [
+        {
+          "id": "osa-fire",
+          "name": "Intelligence (Heals, Buffs & Dragon)",
+          "element": "fire",
+          "playstyle": "Support / Solo Summoner",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Classic PvM path: heals summons/allies while dealing steady Fire AoE.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Ghostly Claw", "Punch of the Crackler", "Animal Healing", "Feline Movement"]
+        },
+        {
+          "id": "osa-air",
+          "name": "Agility (Tofu Mobility)",
+          "element": "air",
+          "playstyle": "Kiting / Solo PvM",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High Dodge and fast Tofu summons for kiting melee bosses.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Whip", "Summoning of Tofu", "Bear Cry", "Toad"]
+        },
+        {
+          "id": "osa-earth",
+          "name": "Strength (Gobball Tank)",
+          "element": "earth",
+          "playstyle": "Bruiser / Lock",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Tanky Gobball summons with strong close-range Crackler hits.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Summoning of Gobball", "Punch of the Crackler", "High Energy Shot"]
+        }
+      ]
+    },
+    {
+      "id": "enutrof",
+      "name": "Enutrof",
+      "aliases": ["enutrof", "anutrof", "enu"],
+      "role_summary": "Kamas farmer, MP-drainer, and ranged Prospecting specialist.",
+      "variations": [
+        {
+          "id": "enu-water",
+          "name": "Chance / Luck (Drop & Ranged DPS)",
+          "element": "water",
+          "playstyle": "PvM Farmer & Ranged DPS",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Best starter & farming path: high Prospecting, Living Chest drops, and strong Shovel Throwing.",
+          "stat_allocation": "Chance to 200-300, rest Vitality (scroll Chance/Wis)",
+          "key_spells": ["Coins Throwing", "Shovel Throwing", "Living Chest", "Clumsiness", "Acceleration"]
+        },
+        {
+          "id": "enu-earth",
+          "name": "Strength (Heavy Shovel & Unbewitch)",
+          "element": "earth",
+          "playstyle": "Burst & Mid-Range",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High-damage Shovel of Judgment / Mound with Ghostly Shovel unbewitching.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Mound", "Shovel of Judgment", "Ghostly Shovel", "Bribery"]
+        },
+        {
+          "id": "enu-wisdom",
+          "name": "Wisdom / MP-Reduction Control",
+          "element": "wisdom",
+          "playstyle": "Dungeon Control & XP",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Locks down bosses with Clumsiness, Lethargy, and Pull Out while leveling fast.",
+          "stat_allocation": "Wisdom to 200+ while leveling, then Chance/Wis hybrid",
+          "key_spells": ["Clumsiness", "Lethargy", "Pull Out", "Living Bag", "Pandora's Box"]
+        },
+        {
+          "id": "enu-fire",
+          "name": "Intelligence (Support & Heals)",
+          "element": "fire",
+          "playstyle": "Team Support & AoE",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Ghostly Shovel unbewitch + Shovel Kiss heals with solid mid-range AoE.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Ghostly Shovel", "Shovel Kiss", "Unsummoning", "Pandora's Box"]
+        }
+      ]
+    },
+    {
+      "id": "sram",
+      "name": "Sram",
+      "aliases": ["sram"],
+      "role_summary": "Invisible assassin with traps, poisons, and massive single-target burst.",
+      "variations": [
+        {
+          "id": "sram-air",
+          "name": "Agility (Poison & Dodge)",
+          "element": "air",
+          "playstyle": "Solo Dungeon / Kiting",
+          "recommended": true,
+          "difficulty": "Medium",
+          "summary": "Epidemic + Insidious Poison + Con lets Sram solo high-level dungeons safely.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Con", "Insidious Poison", "Invisibility", "Double", "Fear"]
+        },
+        {
+          "id": "sram-earth",
+          "name": "Strength (Lethal Burst & Traps)",
+          "element": "earth",
+          "playstyle": "Melee / Trap Burst",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Huge Lethal Attack and Mass Trap burst for fast dungeon clears.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Lethal Attack", "Deviousness", "Lethal Trap", "Invisibility"]
+        },
+        {
+          "id": "sram-multi",
+          "name": "Str/Agi Hybrid (Trap Network)",
+          "element": "multi",
+          "playstyle": "Endgame Solo & PvP",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Combines Lethal burst with Air poisons and full trap chains at 130+.",
+          "stat_allocation": "Split Strength/Agility (150 each), rest Vitality",
+          "key_spells": ["Lethal Attack", "Con", "Trap of Silence", "Fear"]
+        }
+      ]
+    },
+    {
+      "id": "xelor",
+      "name": "Xelor",
+      "aliases": ["xelor"],
+      "role_summary": "AP manipulator & Telefrag burst mage with high map mobility.",
+      "variations": [
+        {
+          "id": "xelor-fire",
+          "name": "Intelligence (AP Drain & AoE)",
+          "element": "fire",
+          "playstyle": "Mid-Range Control",
+          "recommended": true,
+          "difficulty": "Medium",
+          "summary": "Smooth leveling with Hand, Temporal Dust, and strong AP-reduction pressure.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Hand", "Temporal Dust", "Xelor's Dial", "Teleportation"]
+        },
+        {
+          "id": "xelor-water",
+          "name": "Chance (Clock & AP Theft)",
+          "element": "water",
+          "playstyle": "PvM / AP Sustain",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Clock & Shriveling steal AP and scale well in group fights.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Clock", "Shriveling", "Slow Down", "Devotion"]
+        },
+        {
+          "id": "xelor-wisdom",
+          "name": "Wisdom / AP-Reduction",
+          "element": "wisdom",
+          "playstyle": "PvP / Boss Lockdown",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Maximizes AP theft with Slow Down, Frostbite, and Sandglass.",
+          "stat_allocation": "Wisdom 150+, rest Int/Vit",
+          "key_spells": ["Slow Down", "Frostbite", "Xelor's Sandglass", "Devotion"]
+        },
+        {
+          "id": "xelor-earth",
+          "name": "Strength (Dark Ray Telefrag)",
+          "element": "earth",
+          "playstyle": "Telefrag Burst",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Explosive Dark Ray & Xelor's Punch Telefrag combos at higher levels.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Dark Ray", "Xelor's Punch", "Flight", "Rewind"]
+        }
+      ]
+    },
+    {
+      "id": "ecaflip",
+      "name": "Ecaflip",
+      "aliases": ["ecaflip", "zurcarak", "zurcarák", "eca"],
+      "role_summary": "Versatile crit bruiser with strong self-sustain, erosion, and burst.",
+      "variations": [
+        {
+          "id": "eca-earth",
+          "name": "Strength (Heads or Tails / Fate)",
+          "element": "earth",
+          "playstyle": "Melee/Mid Bruiser",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Reliable, hard-hitting PvM path with Fate of Ecaflip and AoE Playful Claw.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Heads or Tails", "Playful Claw", "Fate of Ecaflip", "Wheel of Fortune"]
+        },
+        {
+          "id": "eca-fire",
+          "name": "Intelligence (Topkaj & Heals)",
+          "element": "fire",
+          "playstyle": "Ranged / Healer",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "Flexible ranged poke and strong All or Nothing / Felintion healing.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Topkaj", "Rough Tongue", "Clover", "Felintion"]
+        },
+        {
+          "id": "eca-air",
+          "name": "Agility (Reflex & Erosion)",
+          "element": "air",
+          "playstyle": "PvP / Mobile DPS",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High Dodge, Crit, and Erosion with Reflex and Bluff.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Reflex", "Bluff", "Leap", "Smell"]
+        },
+        {
+          "id": "eca-multi",
+          "name": "Omni / Crit (170+)",
+          "element": "multi",
+          "playstyle": "Endgame Crit Burst",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Unlocks full Bluff/Fate/Topkaj versatility with Turquoise Dofus.",
+          "stat_allocation": "Scroll 100 all, Power + Crit gear",
+          "key_spells": ["Bluff", "Fate of Ecaflip", "Topkaj", "Wheel of Fortune"]
+        }
+      ]
+    },
+    {
+      "id": "eniripsa",
+      "name": "Eniripsa",
+      "aliases": ["eniripsa", "aniripsa", "eni"],
+      "role_summary": "Premier healer & AP buffer with surprisingly strong solo damage.",
+      "variations": [
+        {
+          "id": "eni-fire",
+          "name": "Intelligence (Classic Healer & AP)",
+          "element": "fire",
+          "playstyle": "Team Healer / PvM",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Essential dungeon healer with Stimulating Word (+AP) and strong Fire sustain.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Curative Word", "Healing Word", "Stimulating Word", "Forbidden Word"]
+        },
+        {
+          "id": "eni-water",
+          "name": "Chance (Vampiric Sustain)",
+          "element": "water",
+          "playstyle": "Solo Bruiser / Farm",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "High self-healing lifesteal with Vampiric Word and good Prospecting.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Vampiric Word", "Stimulating Word", "Preventing Word", "Coney"]
+        },
+        {
+          "id": "eni-air",
+          "name": "Agility (Wounding & Mobility)",
+          "element": "air",
+          "playstyle": "Ranged Kite / PvP",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Long-range Air poke with pushback and Dodge.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Wounding Word", "Frightening Word", "Stimulating Word", "Altruism"]
+        }
+      ]
+    },
+    {
+      "id": "iop",
+      "name": "Iop",
+      "aliases": ["iop", "yopuka"],
+      "role_summary": "King of melee burst damage, Jump mobility, and Wrath nukes.",
+      "variations": [
+        {
+          "id": "iop-earth",
+          "name": "Strength (Wrath & Sword of Iop)",
+          "element": "earth",
+          "playstyle": "Heavy Burst DPS",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Iconic PvM boss-melter with Concentration, Sword of Iop, and Iop's Wrath.",
+          "stat_allocation": "Strength to 250, rest Vitality",
+          "key_spells": ["Concentration", "Sword of Iop", "Iop's Wrath", "Jump", "Power"]
+        },
+        {
+          "id": "iop-fire",
+          "name": "Intelligence (Tempest & Sword of Fate)",
+          "element": "fire",
+          "playstyle": "Mid-Range / AoE",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "Fastest solo farming path early-to-mid game with Tempest of Power & Destructive Sword.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Tempest of Power", "Sword of Fate", "Destructive Sword", "Jump"]
+        },
+        {
+          "id": "iop-air",
+          "name": "Agility (Celestial Sword AoE)",
+          "element": "air",
+          "playstyle": "AoE Farmer / Lock",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Massive AoE clears with Celestial Sword and Divine Sword.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Celestial Sword", "Divine Sword", "Ring of Destruction", "Jump"]
+        },
+        {
+          "id": "iop-multi",
+          "name": "Str/Int Hybrid (150+)",
+          "element": "multi",
+          "playstyle": "Endgame Boss Burst",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Combines Wrath + Sword of Fate charge cycles for maximum dungeon DPS.",
+          "stat_allocation": "Split Strength/Int, rest Vitality",
+          "key_spells": ["Iop's Wrath", "Sword of Fate", "Concentration", "Power"]
+        }
+      ]
+    },
+    {
+      "id": "cra",
+      "name": "Cra",
+      "aliases": ["cra", "ocra"],
+      "role_summary": "Long-range sniper with unmatched AoE farming and range/MP control.",
+      "variations": [
+        {
+          "id": "cra-fire",
+          "name": "Intelligence (Explosive Arrow AoE)",
+          "element": "fire",
+          "playstyle": "Fastest Solo Farmer",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Best Lv 1-150 solo farming path thanks to Explosive Arrow AoE and Magic Arrow.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Magic Arrow", "Explosive Arrow", "Burning Arrow", "Distant Shooting"]
+        },
+        {
+          "id": "cra-air",
+          "name": "Agility (Retreat & Plaguing Arrow)",
+          "element": "air",
+          "playstyle": "Kiting & No-LoS",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "High Dodge + Plaguing Arrow (no line of sight) for safe soloing.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Retreat Arrow", "Plaguing Arrow", "Absorptive Arrow", "Critical Shooting"]
+        },
+        {
+          "id": "cra-water",
+          "name": "Chance (Atonement & Slowdown)",
+          "element": "water",
+          "playstyle": "Burst & AP/MP Drain",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Huge Atonement Arrow burst plus Slowdown Arrow AoE and extra Prospecting.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Atonement Arrow", "Slowdown Arrow", "Paralyzing Arrow", "Eagle Eye"]
+        },
+        {
+          "id": "cra-multi",
+          "name": "Omni / Crit Sniper (150+)",
+          "element": "multi",
+          "playstyle": "Endgame PvM Carry",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Combines Punitive + Atonement + Explosive + Absorptive for every fight.",
+          "stat_allocation": "Scroll 100 all, Power + Crit",
+          "key_spells": ["Punitive Arrow", "Atonement Arrow", "Explosive Arrow", "Absorptive Arrow"]
+        }
+      ]
+    },
+    {
+      "id": "sadida",
+      "name": "Sadida",
+      "aliases": ["sadida", "sadi"],
+      "role_summary": "Doll summoner, healer, and infected-state AoE MP-drainer.",
+      "variations": [
+        {
+          "id": "sadida-earth",
+          "name": "Strength (Bramble & Aggressive)",
+          "element": "earth",
+          "playstyle": "Solo PvM & Farm",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Strongest early-to-mid damage with Bramble, Manifold Bramble, and Aggressive Bramble.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Bramble", "Manifold Bramble", "Aggressive Bramble", "The Inflatable"]
+        },
+        {
+          "id": "sadida-water",
+          "name": "Chance (Tear & MP Control)",
+          "element": "water",
+          "playstyle": "Group PvM & Control",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Infected-state Tear + Soothing Bramble control with bonus Prospecting.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Tear", "Dolly Sacrifice", "Soothing Bramble", "Tree"]
+        },
+        {
+          "id": "sadida-fire",
+          "name": "Intelligence (Poison & Heals)",
+          "element": "fire",
+          "playstyle": "Support & DoT",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Paralyzing Poison + Wildfire + strong Inflatable healing.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Wildfire", "Paralyzing Poison", "Bush Fire", "The Inflatable"]
+        }
+      ]
+    },
+    {
+      "id": "sacrier",
+      "name": "Sacrier",
+      "aliases": ["sacrier", "sacrogrito", "sacri"],
+      "role_summary": "Berserker tank who gains power at low HP and sustains via lifesteal.",
+      "variations": [
+        {
+          "id": "sacri-water",
+          "name": "Chance (Dissolution AoE Tank)",
+          "element": "water",
+          "playstyle": "Melee AoE Farmer",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Dissolution lifesteals in a 4-cell cross, making solo mob grinding effortless.",
+          "stat_allocation": "Heavy Vitality (all points or 2:1 Vit/Chance)",
+          "key_spells": ["Dissolution", "Fury", "Attraction", "Sacrifice", "Blood Bath"]
+        },
+        {
+          "id": "sacri-air",
+          "name": "Agility (Assault & Dodge)",
+          "element": "air",
+          "playstyle": "Mobile Bruiser / Lock",
+          "recommended": false,
+          "difficulty": "Easy",
+          "summary": "High Dodge/Lock + Crit with Assault and Coagulation.",
+          "stat_allocation": "Heavy Vitality + Agility",
+          "key_spells": ["Assault", "Transposition", "Cooperation", "Punishment"]
+        },
+        {
+          "id": "sacri-fire",
+          "name": "Intelligence (Absorption Sustain)",
+          "element": "fire",
+          "playstyle": "Single-Target Sustain",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Strong ranged/melee lifesteal with Absorption and Bloodthirsty Madness.",
+          "stat_allocation": "Heavy Vitality + Int",
+          "key_spells": ["Absorption", "Bloodthirsty Madness", "Punishment", "Flying Sword"]
+        },
+        {
+          "id": "sacri-earth",
+          "name": "Strength (Foot & Punishment)",
+          "element": "earth",
+          "playstyle": "Lock & Burst",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Sacrier's Foot steals Strength and locks mobs cleanly.",
+          "stat_allocation": "Heavy Vitality + Strength",
+          "key_spells": ["Sacrier's Foot", "Punishment", "Attraction", "Pain Shared"]
+        }
+      ]
+    },
+    {
+      "id": "pandawa",
+      "name": "Pandawa",
+      "aliases": ["pandawa", "panda"],
+      "role_summary": "Map manipulator (Karcham/Chamrak) & vulnerability debuffer.",
+      "variations": [
+        {
+          "id": "panda-water",
+          "name": "Chance (Melancholy Ranged AoE)",
+          "element": "water",
+          "playstyle": "Dungeon Carry & Farm",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Best all-around PvM Panda: Melancholy AoE + Vulnerability + Throw positioning.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Melancholy", "Alcoholic Breath", "Karcham", "Chamrak", "Vulnerability"]
+        },
+        {
+          "id": "panda-earth",
+          "name": "Strength (Hangover & Pandatak)",
+          "element": "earth",
+          "playstyle": "Heavy Burst / Tank",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High-damage Pandatak lines and Hangover sustain.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Hangover", "Pandatak", "Karcham", "Bamboo Milk"]
+        },
+        {
+          "id": "panda-fire",
+          "name": "Intelligence (Explosive Flask)",
+          "element": "fire",
+          "playstyle": "Mid-Range Support",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Low-AP Explosive Flask spam + Bamboo Milk cleanse.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Explosive Flask", "Blazing Fist", "Bamboo Milk", "Pandawasta"]
+        },
+        {
+          "id": "panda-air",
+          "name": "Agility (Schnaps & Tank)",
+          "element": "air",
+          "playstyle": "Mobile Positioner",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High Dodge for throwing bosses every turn without getting locked.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Schnaps", "Alcoholic Breath", "Karcham", "Chamrak"]
+        }
+      ]
+    },
+    {
+      "id": "rogue",
+      "name": "Rogue",
+      "aliases": ["rogue", "tymador"],
+      "role_summary": "Tactical bomb-wall specialist capable of massive multi-turn combo nukes.",
+      "variations": [
+        {
+          "id": "rogue-fire",
+          "name": "Intelligence (Explobomb & Pulsar)",
+          "element": "fire",
+          "playstyle": "Bomb Wall & Sustain",
+          "recommended": true,
+          "difficulty": "Hard",
+          "summary": "Most popular PvM Rogue path: huge Explobomb walls and Pulsar burst.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Explobomb", "Pulsar", "Extraction", "Kaboom", "Detonator"]
+        },
+        {
+          "id": "rogue-air",
+          "name": "Agility (Tornado Bomb & Daggers)",
+          "element": "air",
+          "playstyle": "Mobile Bomb Control",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Great Dodge + Boomerang Daggers & Carbine poke alongside bomb walls.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Tornado Bomb", "Boomerang Daggers", "Carbine", "Magnet"]
+        },
+        {
+          "id": "rogue-water",
+          "name": "Chance (Water Bomb & AP Drain)",
+          "element": "water",
+          "playstyle": "AP-Drain / Burst",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Deception + Blunderbuss close burst with AP-stealing Water Bombs.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Water Bomb", "Blunderbuss", "Deception", "Kickback"]
+        }
+      ]
+    },
+    {
+      "id": "masqueraider",
+      "name": "Masqueraider",
+      "aliases": ["masqueraider", "zobal", "masq"],
+      "role_summary": "Shield bruiser switching masks between ranged poke, shields, and melee burst.",
+      "variations": [
+        {
+          "id": "masq-earth",
+          "name": "Strength (Reinforcement & Fury)",
+          "element": "earth",
+          "playstyle": "Shield Bruiser",
+          "recommended": true,
+          "difficulty": "Easy",
+          "summary": "Strongest PvM path: huge Tortoruga/Plastron shields + Furia/Reinforcement damage.",
+          "stat_allocation": "Strength to 150-200, heavy Vitality (shields scale on HP)",
+          "key_spells": ["Furia", "Reinforcement", "Plastron", "Tortoruga", "Psycho Mask"]
+        },
+        {
+          "id": "masq-water",
+          "name": "Chance (Boline Pushback)",
+          "element": "water",
+          "playstyle": "Pushback & Control",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High pushback collision damage with Boline & Distance.",
+          "stat_allocation": "Chance to 150, heavy Vitality",
+          "key_spells": ["Boline", "Distance", "Plastron", "Cowardly Mask"]
+        },
+        {
+          "id": "masq-air",
+          "name": "Agility (Capering & Dodge)",
+          "element": "air",
+          "playstyle": "Mobile Melee / Lock",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Fast mobility with Capering and Martelo lifesteal.",
+          "stat_allocation": "Agility to 150, heavy Vitality",
+          "key_spells": ["Capering", "Martelo", "Plastron", "Classic Mask"]
+        }
+      ]
+    },
+    {
+      "id": "foggernaut",
+      "name": "Foggernaut",
+      "aliases": ["foggernaut", "steamer", "fogger"],
+      "role_summary": "Turret engineer combining Harpooner DPS, Lifesaver heals, and Tacturret positioning.",
+      "variations": [
+        {
+          "id": "fogger-earth",
+          "name": "Strength (Anchor & Ambush)",
+          "element": "earth",
+          "playstyle": "Turret Bruiser",
+          "recommended": true,
+          "difficulty": "Medium",
+          "summary": "Reliable single-target damage with Anchor & Backwash while turrets scale.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Anchor", "Backwash", "Harpooner", "Evolution", "Lifesaver"]
+        },
+        {
+          "id": "fogger-fire",
+          "name": "Intelligence (Pilfer & Support)",
+          "element": "fire",
+          "playstyle": "Healer / Mid-Range",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Strong Lifesaver/First Aid healing with Vapor and Pilfer.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Vapor", "Pilfer", "First Aid", "Lifesaver"]
+        },
+        {
+          "id": "fogger-water",
+          "name": "Chance (Froth & Pushback)",
+          "element": "water",
+          "playstyle": "Ranged Control",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Great range & pushback control with Froth and Saltire.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Froth", "Saltire", "Tacturret", "Breakwater"]
+        },
+        {
+          "id": "fogger-multi",
+          "name": "Multi-Element (Ambush 150+)",
+          "element": "multi",
+          "playstyle": "Endgame Turret DPS",
+          "recommended": false,
+          "difficulty": "Hard",
+          "summary": "Unlocks full multi-element Ambush & Harpooner scaling.",
+          "stat_allocation": "Scroll 100 all, Power + Crit",
+          "key_spells": ["Ambush", "Harpooner", "Evolution", "Tacturret"]
+        }
+      ]
+    },
+    {
+      "id": "bellade",
+      "name": "Bellade",
+      "aliases": ["bellade"],
+      "role_summary": "Dofus Touch exclusive nature-spirit class with elemental resonance & area control.",
+      "variations": [
+        {
+          "id": "bellade-water",
+          "name": "Chance (Tidal Control)",
+          "element": "water",
+          "playstyle": "Ranged Control & Farm",
+          "recommended": true,
+          "difficulty": "Medium",
+          "summary": "Strong ranged control and Prospecting synergy for solo and group PvM.",
+          "stat_allocation": "Chance to 200, rest Vitality",
+          "key_spells": ["Tidal Surge", "Sap", "Resonance", "Rooted"]
+        },
+        {
+          "id": "bellade-fire",
+          "name": "Intelligence (Support & AoE)",
+          "element": "fire",
+          "playstyle": "Team Utility & Burn",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Balanced area damage and ally sustain in group dungeons.",
+          "stat_allocation": "Int to 200, rest Vitality",
+          "key_spells": ["Solar Flare", "Vital Sap", "Resonance"]
+        },
+        {
+          "id": "bellade-earth",
+          "name": "Strength (Thorns & Close Burst)",
+          "element": "earth",
+          "playstyle": "Mid/Close Bruiser",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "Durable frontline damage with solid lock and shield/heal utility.",
+          "stat_allocation": "Strength to 200, rest Vitality",
+          "key_spells": ["Briar Strike", "Bark Armor", "Resonance"]
+        },
+        {
+          "id": "bellade-air",
+          "name": "Agility (Wind Mobility)",
+          "element": "air",
+          "playstyle": "Kiting & Dodge",
+          "recommended": false,
+          "difficulty": "Medium",
+          "summary": "High Dodge and positioning tools for soloing mobile bosses.",
+          "stat_allocation": "Agility to 200, rest Vitality",
+          "key_spells": ["Gale Step", "Zephyr", "Resonance"]
+        }
+      ]
+    }
+  ]
+}
