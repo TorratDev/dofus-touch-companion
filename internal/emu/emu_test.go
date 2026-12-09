@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -76,8 +77,9 @@ func TestCreateAVD(t *testing.T) {
 		t.Fatal("AVD not created")
 	}
 	cfg, _ := os.ReadFile(filepath.Join(avd, AVDName+".avd", "config.ini"))
+	wantSysdir := "image.sysdir.1=" + filepath.FromSlash("system-images/android-36/google_apis_playstore/x86_64") + string(filepath.Separator)
 	for _, want := range []string{
-		`image.sysdir.1=system-images\android-36\google_apis_playstore\x86_64\`,
+		wantSysdir,
 		"target=android-36",
 		"PlayStore.enabled=true",
 	} {
@@ -155,7 +157,12 @@ func TestReadyRequiresBootCompleted(t *testing.T) {
 
 func TestStopEarlyBootFallback(t *testing.T) {
 	// Spawn a harmless background process that sleeps, simulating an early-boot emulator without adb serial.
-	cmd := exec.Command("ping", "-n", "30", "127.0.0.1")
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		cmd = exec.Command("ping", "-n", "30", "127.0.0.1")
+	} else {
+		cmd = exec.Command("sleep", "30")
+	}
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -226,6 +233,13 @@ func TestPreflightMissingSDK(t *testing.T) {
 			t.Errorf("incomplete check: %+v", c)
 		}
 	}
+	wantExe := "adb"
+	if runtime.GOOS == "windows" {
+		wantExe = "adb.exe"
+	}
+	if got := exeName("adb"); got != wantExe {
+		t.Errorf("exeName(adb) = %q, want %q", got, wantExe)
+	}
 }
 
 func TestScreenshotTaggedFilenames(t *testing.T) {
@@ -272,5 +286,66 @@ func TestScreenshotTaggedFilenames(t *testing.T) {
 	}
 	if strings.Contains(plainName, "_fight") || strings.Contains(plainName, "_market") || !strings.HasSuffix(plainName, ".png") {
 		t.Fatalf("expected plain timestamped .png, got %q", plainName)
+	}
+}
+
+func TestMissingSDKPackagesAndInstallPrerequisites(t *testing.T) {
+	rep := PreflightReport{
+		Checks: []PreflightCheck{
+			{ID: "sdk", OK: true},
+			{ID: "adb", OK: false},
+			{ID: "emulator", OK: false},
+			{ID: "image", OK: false},
+			{ID: "kvm", OK: true},
+		},
+	}
+	pkgs := MissingSDKPackages(rep)
+	want := []string{"platform-tools", "emulator", "system-images;android-36;google_apis_playstore;x86_64"}
+	if !slices.Equal(pkgs, want) {
+		t.Fatalf("MissingSDKPackages = %v, want %v", pkgs, want)
+	}
+
+	// Without sdkmanager, InstallPrerequisites should return a clear error.
+	sdk := t.TempDir()
+	eNoMgr := New(sdk, t.TempDir(), "")
+	t.Setenv("PATH", t.TempDir())
+	if _, err := eNoMgr.InstallPrerequisites(context.Background()); err == nil {
+		t.Fatal("expected error when sdkmanager is missing")
+	}
+
+	// With a fake sdkmanager in cmdline-tools/latest/bin, InstallPrerequisites invokes it.
+	binName := "sdkmanager"
+	if runtime.GOOS == "windows" {
+		binName = "sdkmanager.bat"
+	}
+	mgrDir := filepath.Join(sdk, "cmdline-tools", "latest", "bin")
+	if err := os.MkdirAll(mgrDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	mgrPath := filepath.Join(mgrDir, binName)
+	if err := os.WriteFile(mgrPath, []byte("echo ok\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	var gotBin string
+	var gotArgs []string
+	e := New(sdk, t.TempDir(), "")
+	e.runner = func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		gotBin = name
+		gotArgs = args
+		return []byte("done\n"), nil
+	}
+	msg, err := e.InstallPrerequisites(context.Background())
+	if err != nil {
+		t.Fatalf("InstallPrerequisites failed: %v", err)
+	}
+	if gotBin != mgrPath {
+		t.Fatalf("runner binary = %q, want %q", gotBin, mgrPath)
+	}
+	if !slices.Contains(gotArgs, "--install") || !slices.Contains(gotArgs, "platform-tools") || !slices.Contains(gotArgs, "emulator") {
+		t.Fatalf("unexpected sdkmanager args: %v", gotArgs)
+	}
+	if !strings.Contains(msg, "Installed:") {
+		t.Fatalf("unexpected message: %q", msg)
 	}
 }

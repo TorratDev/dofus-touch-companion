@@ -38,9 +38,11 @@ type PreflightCheck struct {
 
 // PreflightReport summarizes all emulator prerequisites.
 type PreflightReport struct {
-	OK     bool             `json:"ok"`
-	SDK    string           `json:"sdk"`
-	Checks []PreflightCheck `json:"checks"`
+	OK             bool             `json:"ok"`
+	SDK            string           `json:"sdk"`
+	SDKManager     string           `json:"sdkmanager,omitempty"`
+	CanAutoInstall bool             `json:"can_auto_install"`
+	Checks         []PreflightCheck `json:"checks"`
 }
 
 // Status describes the current emulator lifecycle and screenshot state.
@@ -65,7 +67,7 @@ type startConfig struct {
 	windowY      int
 }
 
-// WithWindowPosition passes -window-x and -window-y to emulator.exe for side-by-side snapping.
+// WithWindowPosition passes -window-x and -window-y to the emulator binary for side-by-side snapping.
 func WithWindowPosition(x, y int) StartOption {
 	return func(c *startConfig) {
 		c.hasWindowPos = true
@@ -141,17 +143,52 @@ func New(sdk, avdHome, shotsDir string) *Emu {
 	}
 }
 
-// FindSDK locates the Android SDK root from environment variables or default LocalAppData.
-func FindSDK() (string, error) {
-	for _, p := range []string{
+func exeName(base string) string {
+	if runtime.GOOS == "windows" {
+		return base + ".exe"
+	}
+	return base
+}
+
+func adbBin(sdk string) string {
+	return filepath.Join(sdk, "platform-tools", exeName("adb"))
+}
+
+func emulatorBin(sdk string) string {
+	return filepath.Join(sdk, "emulator", exeName("emulator"))
+}
+
+func defaultSDKCandidates() []string {
+	candidates := []string{
 		os.Getenv("ANDROID_HOME"),
 		os.Getenv("ANDROID_SDK_ROOT"),
-		filepath.Join(os.Getenv("LOCALAPPDATA"), "Android", "Sdk"),
-	} {
+	}
+	home, _ := os.UserHomeDir()
+	switch runtime.GOOS {
+	case "windows":
+		if local := os.Getenv("LOCALAPPDATA"); local != "" {
+			candidates = append(candidates, filepath.Join(local, "Android", "Sdk"))
+		}
+	case "darwin":
+		if home != "" {
+			candidates = append(candidates, filepath.Join(home, "Library", "Android", "sdk"))
+		}
+	default:
+		if home != "" {
+			candidates = append(candidates, filepath.Join(home, "Android", "Sdk"))
+		}
+		candidates = append(candidates, "/opt/android-sdk")
+	}
+	return candidates
+}
+
+// FindSDK locates the Android SDK root from environment variables or OS-specific defaults.
+func FindSDK() (string, error) {
+	for _, p := range defaultSDKCandidates() {
 		if p == "" {
 			continue
 		}
-		if _, err := os.Stat(filepath.Join(p, "emulator", "emulator.exe")); err == nil {
+		if _, err := os.Stat(emulatorBin(p)); err == nil {
 			return p, nil
 		}
 	}
@@ -249,7 +286,14 @@ func (e *Emu) Preflight() PreflightReport {
 	sdkOK := sdk != ""
 	sdkDetail := sdk
 	if !sdkOK {
-		sdkDetail = "Not found in ANDROID_HOME, ANDROID_SDK_ROOT, or %LOCALAPPDATA%\\Android\\Sdk"
+		switch runtime.GOOS {
+		case "windows":
+			sdkDetail = "Not found in ANDROID_HOME, ANDROID_SDK_ROOT, or %LOCALAPPDATA%\\Android\\Sdk"
+		case "darwin":
+			sdkDetail = "Not found in ANDROID_HOME, ANDROID_SDK_ROOT, or ~/Library/Android/sdk"
+		default:
+			sdkDetail = "Not found in ANDROID_HOME, ANDROID_SDK_ROOT, or ~/Android/Sdk"
+		}
 	}
 	checks = append(checks, PreflightCheck{
 		ID:       "sdk",
@@ -259,13 +303,13 @@ func (e *Emu) Preflight() PreflightReport {
 		FixSteps: "1. Install Android Studio.\n2. Open Settings > Languages & Frameworks > Android SDK.\n3. Copy the Android SDK Location and set ANDROID_HOME to that path.",
 	})
 
-	// 2. adb.exe
-	adbPath := filepath.Join(sdk, "platform-tools", "adb.exe")
+	// 2. adb
+	adbPath := adbBin(sdk)
 	_, adbErr := os.Stat(adbPath)
 	adbOK := sdk != "" && adbErr == nil
 	adbDetail := adbPath
 	if !adbOK {
-		adbDetail = "platform-tools/adb.exe not found"
+		adbDetail = "platform-tools/" + exeName("adb") + " not found"
 	}
 	checks = append(checks, PreflightCheck{
 		ID:       "adb",
@@ -275,13 +319,13 @@ func (e *Emu) Preflight() PreflightReport {
 		FixSteps: "Android Studio > SDK Manager > SDK Tools > check 'Android SDK Platform-Tools' > Apply.",
 	})
 
-	// 3. emulator.exe
-	emuPath := filepath.Join(sdk, "emulator", "emulator.exe")
+	// 3. emulator
+	emuPath := emulatorBin(sdk)
 	_, emuErr := os.Stat(emuPath)
 	emuOK := sdk != "" && emuErr == nil
 	emuDetail := emuPath
 	if !emuOK {
-		emuDetail = "emulator/emulator.exe not found"
+		emuDetail = "emulator/" + exeName("emulator") + " not found"
 	}
 	checks = append(checks, PreflightCheck{
 		ID:       "emulator",
@@ -306,15 +350,8 @@ func (e *Emu) Preflight() PreflightReport {
 		FixSteps: "Android Studio > SDK Manager > SDK Platforms > check 'Show Package Details' > expand latest Android API > check 'Google Play Intel x86_64 Atom System Image' > Apply.",
 	})
 
-	// 5. WHPX
-	whpxOK, whpxDetail := checkWHPX()
-	checks = append(checks, PreflightCheck{
-		ID:       "whpx",
-		Label:    "Windows Hypervisor Platform (WHPX)",
-		OK:       whpxOK,
-		Detail:   whpxDetail,
-		FixSteps: "1. Enable CPU virtualization (SVM / VT-x) in BIOS.\n2. Open 'Turn Windows features on or off' > check 'Windows Hypervisor Platform' > Reboot.",
-	})
+	// 5. Hypervisor (WHPX on Windows, KVM on Linux)
+	checks = append(checks, checkHypervisor())
 
 	allOK := true
 	for _, c := range checks {
@@ -324,11 +361,106 @@ func (e *Emu) Preflight() PreflightReport {
 		}
 	}
 
-	return PreflightReport{
-		OK:     allOK,
-		SDK:    sdk,
-		Checks: checks,
+	rep := PreflightReport{
+		OK:         allOK,
+		SDK:        sdk,
+		SDKManager: e.FindSDKManager(),
+		Checks:     checks,
 	}
+	rep.CanAutoInstall = rep.SDKManager != "" && len(MissingSDKPackages(rep)) > 0
+	return rep
+}
+
+// FindSDKManager locates Android SDK's sdkmanager CLI if installed.
+func (e *Emu) FindSDKManager() string {
+	bin := "sdkmanager"
+	if runtime.GOOS == "windows" {
+		bin = "sdkmanager.bat"
+	}
+	var candidates []string
+	if e.SDK != "" {
+		candidates = append(candidates,
+			filepath.Join(e.SDK, "cmdline-tools", "latest", "bin", bin),
+		)
+		if matches, err := filepath.Glob(filepath.Join(e.SDK, "cmdline-tools", "*", "bin", bin)); err == nil {
+			candidates = append(candidates, matches...)
+		}
+		candidates = append(candidates, filepath.Join(e.SDK, "tools", "bin", bin))
+	}
+	for _, c := range candidates {
+		if info, err := os.Stat(c); err == nil && !info.IsDir() {
+			return c
+		}
+	}
+	if p, err := exec.LookPath(bin); err == nil {
+		return p
+	}
+	return ""
+}
+
+// MissingSDKPackages returns the Android sdkmanager package IDs for any missing
+// SDK components (adb, emulator, or Google Play x86_64 system image).
+func MissingSDKPackages(rep PreflightReport) []string {
+	var pkgs []string
+	for _, c := range rep.Checks {
+		if c.OK {
+			continue
+		}
+		switch c.ID {
+		case "adb":
+			pkgs = append(pkgs, "platform-tools")
+		case "emulator":
+			pkgs = append(pkgs, "emulator")
+		case "image":
+			pkgs = append(pkgs, "system-images;android-36;google_apis_playstore;x86_64")
+		}
+	}
+	return pkgs
+}
+
+// InstallPrerequisites installs missing Android SDK emulator components via sdkmanager.
+func (e *Emu) InstallPrerequisites(ctx context.Context) (string, error) {
+	rep := e.Preflight()
+	pkgs := MissingSDKPackages(rep)
+	if len(pkgs) == 0 {
+		return "All Android SDK emulator components are already installed.", nil
+	}
+	sdkMgr := e.FindSDKManager()
+	if sdkMgr == "" {
+		return "", errors.New("sdkmanager not found: install Android Studio or Android SDK Command-line Tools first")
+	}
+
+	var args []string
+	if e.SDK != "" {
+		args = append(args, "--sdk_root="+e.SDK)
+	}
+	args = append(args, "--install")
+	args = append(args, pkgs...)
+
+	var out []byte
+	var err error
+	if e.runner != nil {
+		out, err = e.runner(ctx, sdkMgr, args...)
+	} else {
+		cmd := exec.CommandContext(ctx, sdkMgr, args...)
+		cmd.Stdin = strings.NewReader(strings.Repeat("y\n", 16))
+		out, err = cmd.CombinedOutput()
+	}
+	if err != nil {
+		msg := strings.TrimSpace(string(out))
+		if msg != "" {
+			return "", fmt.Errorf("sdkmanager failed: %w: %s", err, msg)
+		}
+		return "", fmt.Errorf("sdkmanager failed: %w", err)
+	}
+
+	if e.SDK == "" {
+		if found, err := FindSDK(); err == nil {
+			e.SDK = found
+		}
+	}
+	e.trigger()
+	return "Installed: " + strings.Join(pkgs, ", "), nil
 }
 
 func (e *Emu) AVDExists() bool {
@@ -431,7 +563,8 @@ func (e *Emu) Start(opts ...StartOption) error {
 		args = append(args, "-window-x", strconv.Itoa(cfg.windowX), "-window-y", strconv.Itoa(cfg.windowY))
 	}
 
-	cmd := exec.Command(filepath.Join(e.SDK, "emulator", "emulator.exe"), args...)
+	cmd := exec.Command(emulatorBin(e.SDK), args...)
+	configureEmulatorCmd(cmd)
 	stderr := &boundedBuffer{max: maxStderrBytes}
 	cmd.Stderr = stderr
 	if err := cmd.Start(); err != nil {
@@ -497,7 +630,7 @@ func (e *Emu) adb(args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	adbPath := filepath.Join(e.SDK, "platform-tools", "adb.exe")
+	adbPath := adbBin(e.SDK)
 	if e.runner != nil {
 		return e.runner(ctx, adbPath, args...)
 	}
@@ -600,7 +733,7 @@ func (e *Emu) Status() Status {
 	return st
 }
 
-// CachedStatus returns the last observed status without spawning adb.exe,
+// CachedStatus returns the last observed status without spawning adb,
 // falling back to a single Status() poll if no cached value exists yet.
 func (e *Emu) CachedStatus() Status {
 	e.mu.Lock()

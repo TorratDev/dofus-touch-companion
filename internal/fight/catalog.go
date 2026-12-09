@@ -35,15 +35,21 @@ type TacticsCatalog struct {
 
 // DefaultCatalogPath resolves data/fight_tactics.json relative to base or current working dir.
 func DefaultCatalogPath(base string) string {
-	if strings.TrimSpace(base) != "" {
-		return filepath.Join(base, filepath.FromSlash(DefaultTacticsRelativePath))
+	var candidates []string
+	if b := strings.TrimSpace(base); b != "" {
+		candidates = append(candidates,
+			filepath.Join(filepath.Dir(b), "fight_tactics.json"),
+			filepath.Join(b, filepath.FromSlash(DefaultTacticsRelativePath)),
+		)
 	}
-	candidates := []string{
+	candidates = append(candidates,
 		filepath.FromSlash(DefaultTacticsRelativePath),
+		filepath.Join("..", filepath.FromSlash(DefaultTacticsRelativePath)),
 		filepath.Join("..", "..", filepath.FromSlash(DefaultTacticsRelativePath)),
-	}
+		filepath.Join("..", "..", "..", filepath.FromSlash(DefaultTacticsRelativePath)),
+	)
 	for _, c := range candidates {
-		if _, err := os.Stat(c); err == nil {
+		if info, err := os.Stat(c); err == nil && !info.IsDir() {
 			return c
 		}
 	}

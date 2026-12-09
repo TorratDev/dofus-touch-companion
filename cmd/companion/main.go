@@ -1,4 +1,4 @@
-// Command companion runs the Wails native Windows HUD for Dofus Touch.
+// Command companion runs the Wails native desktop HUD (Windows and Linux) for Dofus Touch.
 package main
 
 import (
