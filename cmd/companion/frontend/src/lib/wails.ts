@@ -9,6 +9,8 @@ export interface PreflightCheck {
 export interface PreflightReport {
   ok: boolean;
   sdk: string;
+  sdkmanager?: string;
+  can_auto_install?: boolean;
   checks: PreflightCheck[];
 }
 
@@ -715,6 +717,8 @@ export interface TacticsResponse {
 
 export const api = {
   preflight: () => call<PreflightReport>('Preflight'),
+  installEmulator: () => call<string>('InstallEmulator'),
+  openAndroidStudioDownload: () => call<void>('OpenAndroidStudioDownload'),
   emuStatus: () => call<EmuStatus>('EmuStatus'),
   startEmu: (snap: boolean) => call<void>('StartEmu', snap),
   stopEmu: () => call<void>('StopEmu'),

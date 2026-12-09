@@ -48,7 +48,18 @@
     <section class="card warn-card">
       <div class="row-between">
         <h2>Startup Preflight Checklist</h2>
-        <button onclick={onRefreshPreflight}>Recheck</button>
+        <div class="row-actions">
+          {#if preflight.can_auto_install}
+            <button class="primary small-btn" disabled={busy} onclick={() => runAction('SDK install', async () => { const res = await api.installEmulator(); await onRefreshPreflight(); return res; })}>
+              Install Missing
+            </button>
+          {:else}
+            <button class="small-btn" disabled={busy} onclick={() => api.openAndroidStudioDownload()}>
+              Download Android Studio
+            </button>
+          {/if}
+          <button class="small-btn" disabled={busy} onclick={onRefreshPreflight}>Recheck</button>
+        </div>
       </div>
       <div class="checks">
         {#each preflight.checks as chk}
@@ -97,7 +108,9 @@
     <div class="btn-grid">
       <button class="primary" disabled={busy || (status.state !== 'stopped' && status.state !== 'error') || !status.image} onclick={() => runAction('Emulator starting', () => api.startEmu(snapOnStart))}>Start</button>
       <button disabled={busy || status.state === 'stopped' || status.state === 'error'} onclick={() => runAction('Stopping emulator', () => api.stopEmu())}>Stop</button>
-      <button disabled={busy || status.state !== 'running'} onclick={() => runAction('Play Store opened', () => api.openStore())}>Play Store</button>
+      <button class={status.state === 'running' && !status.installed ? 'primary' : ''} disabled={busy || status.state !== 'running'} onclick={() => runAction('Play Store opened', () => api.openStore())}>
+        {status.state === 'running' && !status.installed ? 'Install Dofus Touch (Play Store)' : 'Play Store'}
+      </button>
       <button class="primary" disabled={busy || status.state !== 'running' || !status.installed} onclick={() => runAction('Launching Dofus Touch', () => api.playGame())}>Play Dofus Touch</button>
     </div>
     <div class="btn-full">
@@ -126,6 +139,7 @@
 <style>
   .stack { display: grid; gap: 10px; }
   .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .row-actions { display: flex; align-items: center; gap: 6px; }
   .small { font-size: 11px; }
   .muted { color: var(--muted); }
   .state-line { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 4px 0 8px; }

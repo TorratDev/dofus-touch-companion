@@ -63,6 +63,19 @@ func checkWHPX() (bool, string) {
 	return true, "Windows Hypervisor Platform (WHPX) enabled"
 }
 
+func checkHypervisor() PreflightCheck {
+	ok, detail := checkWHPX()
+	return PreflightCheck{
+		ID:       "whpx",
+		Label:    "Windows Hypervisor Platform (WHPX)",
+		OK:       ok,
+		Detail:   detail,
+		FixSteps: "1. Enable CPU virtualization (SVM / VT-x) in BIOS.\n2. Open 'Turn Windows features on or off' > check 'Windows Hypervisor Platform' > Reboot.",
+	}
+}
+
+func configureEmulatorCmd(cmd *exec.Cmd) {}
+
 func killProcessTree(pid int) error {
 	if pid <= 0 {
 		return nil

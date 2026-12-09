@@ -211,6 +211,19 @@ func (a *App) Preflight() emu.PreflightReport {
 	return a.emu.Preflight()
 }
 
+func (a *App) InstallEmulator() (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
+	defer cancel()
+	return a.emu.InstallPrerequisites(ctx)
+}
+
+func (a *App) OpenAndroidStudioDownload() error {
+	if a.ctx != nil {
+		runtime.BrowserOpenURL(a.ctx, "https://developer.android.com/studio")
+	}
+	return nil
+}
+
 func (a *App) EmuStatus() emu.Status {
 	return a.emu.CachedStatus()
 }

@@ -22,6 +22,11 @@
   let activeTab = $state<TabID>('play');
   let drawerOpen = $state(false);
   let closeConfirmOpen = $state(false);
+  let setupModal = $state<'none' | 'missing_emu' | 'start_emu' | 'missing_game'>('none');
+  let dismissedEmuPrompt = $state(false);
+  let dismissedGamePrompt = $state(false);
+  let setupBusy = $state(false);
+  let setupError = $state('');
   let toast = $state('');
   let pricePrefill = $state('');
 
@@ -63,10 +68,81 @@
     settings = await api.getSettings();
   }
 
+  function showToast(message: string) {
+    toast = message;
+    setTimeout(() => (toast = ''), 3500);
+  }
+
+  function evaluateStartupPrompt() {
+    if (preflight && !preflight.ok) {
+      if (!dismissedEmuPrompt) setupModal = 'missing_emu';
+      return;
+    }
+    if (emuStatus.state === 'running' && !emuStatus.installed) {
+      if (!dismissedGamePrompt) setupModal = 'missing_game';
+      return;
+    }
+    if (preflight?.ok && (emuStatus.state === 'stopped' || emuStatus.state === 'error')) {
+      if (!dismissedEmuPrompt) setupModal = 'start_emu';
+      return;
+    }
+    setupModal = 'none';
+  }
+
+  async function installEmulatorComponents() {
+    setupBusy = true;
+    setupError = '';
+    try {
+      const res = await api.installEmulator();
+      await refreshAll();
+      showToast(res || 'Emulator components installed');
+      evaluateStartupPrompt();
+    } catch (e) {
+      setupError = String(e);
+    } finally {
+      setupBusy = false;
+    }
+  }
+
+  async function startEmulatorFromPrompt() {
+    setupBusy = true;
+    setupError = '';
+    try {
+      await api.startEmu(true);
+      setupModal = 'none';
+      showToast('Starting emulator...');
+    } catch (e) {
+      setupError = String(e);
+    } finally {
+      setupBusy = false;
+    }
+  }
+
+  async function openStoreFromPrompt() {
+    setupBusy = true;
+    setupError = '';
+    try {
+      await api.openStore();
+      setupModal = 'none';
+      showToast('Opened Dofus Touch in Google Play Store');
+    } catch (e) {
+      setupError = String(e);
+    } finally {
+      setupBusy = false;
+    }
+  }
+
   onMount(async () => {
     unsubs.push(
       eventsOn('emu:status', (st) => {
-        emuStatus = st as EmuStatus;
+        const next = st as EmuStatus;
+        emuStatus = next;
+        if (next.state === 'running' && !next.installed && !dismissedGamePrompt && setupModal !== 'missing_emu') {
+          setupModal = 'missing_game';
+        } else if (next.installed && setupModal === 'missing_game') {
+          setupModal = 'none';
+          showToast('Dofus Touch detected! Ready to play.');
+        }
       }),
       eventsOn('app:confirm-close', () => {
         closeConfirmOpen = true;
@@ -76,14 +152,14 @@
       }),
       eventsOn('hotkey:triggered', (payload) => {
         const p = payload as { kind?: string; screenshot?: string; error?: string };
-        toast = p.error ? `Hotkey error: ${p.error}` : `Hotkey (${p.kind}): saved ${p.screenshot}`;
+        showToast(p.error ? `Hotkey error: ${p.error}` : `Hotkey (${p.kind}): saved ${p.screenshot}`);
         if (!p.error && p.kind === 'fight') {
           activeTab = 'fight';
         }
-        setTimeout(() => (toast = ''), 3500);
       })
     );
     await refreshAll();
+    evaluateStartupPrompt();
   });
 
   onDestroy(() => {
@@ -171,6 +247,59 @@
       </div>
     </div>
   {/if}
+
+  {#if !closeConfirmOpen && setupModal !== 'none'}
+    <div class="modal-backdrop">
+      <div class="card modal">
+        {#if setupModal === 'missing_emu'}
+          <strong>Emulator Setup Required</strong>
+          <p class="small-p">Some Android emulator prerequisites are missing:</p>
+          <ul class="missing-list">
+            {#each (preflight?.checks ?? []).filter((c) => !c.ok) as chk}
+              <li><strong>{chk.label}</strong>: {chk.detail}</li>
+            {/each}
+          </ul>
+          {#if setupError}
+            <p class="err-p">{setupError}</p>
+          {/if}
+          <div class="modal-actions">
+            {#if preflight?.can_auto_install}
+              <button class="primary" disabled={setupBusy} onclick={installEmulatorComponents}>
+                {setupBusy ? 'Installing...' : 'Install Missing Components'}
+              </button>
+            {/if}
+            <button disabled={setupBusy} onclick={() => api.openAndroidStudioDownload()}>Download Android Studio</button>
+            <button disabled={setupBusy} onclick={async () => { await refreshAll(); evaluateStartupPrompt(); }}>Recheck</button>
+            <button disabled={setupBusy} onclick={() => { dismissedEmuPrompt = true; setupModal = 'none'; }}>Later</button>
+          </div>
+        {:else if setupModal === 'start_emu'}
+          <strong>Start Android Emulator?</strong>
+          <p class="small-p">Emulator prerequisites are ready, but the emulator is stopped. Start it now to check and launch Dofus Touch?</p>
+          {#if setupError}
+            <p class="err-p">{setupError}</p>
+          {/if}
+          <div class="modal-actions">
+            <button disabled={setupBusy} onclick={() => { dismissedEmuPrompt = true; setupModal = 'none'; }}>Later</button>
+            <button class="primary" disabled={setupBusy} onclick={startEmulatorFromPrompt}>
+              {setupBusy ? 'Starting...' : 'Start Emulator'}
+            </button>
+          </div>
+        {:else if setupModal === 'missing_game'}
+          <strong>Dofus Touch Not Installed</strong>
+          <p class="small-p">The emulator is running, but Dofus Touch is not installed yet. Open Google Play Store on the emulator to install it?</p>
+          {#if setupError}
+            <p class="err-p">{setupError}</p>
+          {/if}
+          <div class="modal-actions">
+            <button disabled={setupBusy} onclick={() => { dismissedGamePrompt = true; setupModal = 'none'; }}>Later</button>
+            <button class="primary" disabled={setupBusy} onclick={openStoreFromPrompt}>
+              {setupBusy ? 'Opening...' : 'Install from Play Store'}
+            </button>
+          </div>
+        {/if}
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -187,4 +316,7 @@
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; padding: 16px; z-index: 60; }
   .modal { max-width: 360px; display: grid; gap: 10px; }
   .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .small-p { margin: 0; font-size: 12px; color: var(--muted); }
+  .err-p { margin: 0; font-size: 12px; color: var(--bad); white-space: pre-wrap; }
+  .missing-list { margin: 0; padding-left: 16px; display: grid; gap: 4px; font-size: 11px; color: var(--muted); }
 </style>
