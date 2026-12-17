@@ -1,0 +1,10 @@
+[package]
+name = "platform"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+arboard.workspace = true
+global-hotkey.workspace = true
+image.workspace = true
+windows.workspace = true

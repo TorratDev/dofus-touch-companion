@@ -1,0 +1,19 @@
+[package]
+name = "app"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "companion"
+path = "src/main.rs"
+
+[dependencies]
+chrono.workspace = true
+core = { path = "../core" }
+gpui.workspace = true
+gpui_platform.workspace = true
+gpui-component.workspace = true
+platform = { path = "../platform" }
+raw-window-handle.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
